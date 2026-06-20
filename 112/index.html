@@ -1,0 +1,5264 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="現場写真">
+<meta name="theme-color" content="#0071e3">
+<meta name="description" content="現場写真の撮影・分類・施工事例まとめ管理ツール">
+
+<!-- PWA -->
+<link rel="manifest" href="./manifest.webmanifest">
+
+<!-- iOS ホーム画面アイコン (実ファイル / 角丸はiOSが自動付与) -->
+<link rel="apple-touch-icon" href="./icon-180.png">
+<link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
+<link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png">
+
+<!-- 通常のファビコン -->
+<link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+
+<title>現場写真管理ツール</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "Hiragino Sans", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif;
+    background: #f7f7f8;
+    color: #1d1d1f;
+    font-size: 15px;
+    -webkit-font-smoothing: antialiased;
+    overscroll-behavior-y: contain;
+  }
+  body {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  header {
+    position: sticky; top: 0; z-index: 10;
+    background: #ffffff;
+    border-bottom: 1px solid #e5e5ea;
+    padding: 10px 12px;
+    padding-top: calc(10px + env(safe-area-inset-top));
+  }
+  .h-row {
+    display: flex; align-items: center; gap: 6px;
+    flex-wrap: wrap;
+  }
+  h1 {
+    font-size: 16px; font-weight: 600; margin: 0;
+    flex: 1; min-width: 100px;
+    display: inline-flex; align-items: baseline; gap: 6px;
+  }
+  .save-ind {
+    font-size: 11px;
+    color: #34c759;
+    opacity: 0;
+    transition: opacity .25s;
+    white-space: nowrap;
+    font-weight: 400;
+  }
+  .save-ind.show { opacity: 1; }
+  .save-ind.error { color: #ff3b30; }
+  .data-bar {
+    display: flex; gap: 6px; align-items: center;
+    margin-top: 8px;
+    flex-wrap: wrap;
+  }
+  .data-bar .data-btn {
+    background: #f2f2f4;
+    border: 1px solid #e5e5ea;
+    color: #1d1d1f;
+    font-size: 12px;
+    padding: 6px 10px;
+    border-radius: 16px;
+    display: inline-flex; align-items: center; gap: 4px;
+  }
+  .data-bar .data-btn svg { width: 13px; height: 13px; }
+  .data-bar .storage-label {
+    font-size: 11px; color: #86868b;
+    margin-left: auto;
+  }
+  .icon-btn {
+    background: #f2f2f4;
+    border: none;
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    font-size: 16px;
+    cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+    color: #1d1d1f;
+    padding: 0;
+  }
+  .icon-btn:hover { background: #e5e5ea; }
+  .icon-btn:disabled { opacity: .35; cursor: not-allowed; }
+  .icon-btn svg { width: 18px; height: 18px; }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    background: #fff;
+    border-bottom: 1px solid #e5e5ea;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    position: sticky; top: 56px; z-index: 9;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab {
+    flex: 0 0 auto;
+    padding: 12px 14px;
+    border: none; background: transparent;
+    font-size: 14px; font-weight: 500;
+    color: #86868b;
+    border-bottom: 2px solid transparent;
+    white-space: nowrap;
+    position: relative;
+  }
+  .tab.active { color: #0071e3; border-bottom-color: #0071e3; }
+  .tab .badge {
+    display: inline-block;
+    background: #ff3b30;
+    color: #fff;
+    font-size: 10px;
+    line-height: 1;
+    padding: 3px 6px;
+    border-radius: 8px;
+    margin-left: 4px;
+    vertical-align: middle;
+  }
+  .tab.active .badge { background: #0071e3; }
+
+  button {
+    font-family: inherit; font-size: 14px;
+    border: 1px solid #e5e5ea;
+    background: #fff;
+    color: #1d1d1f;
+    padding: 8px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background .15s;
+  }
+  button:hover { background: #f2f2f4; }
+  button:active { background: #e5e5ea; }
+  .btn-primary {
+    background: #0071e3; color: #fff; border-color: #0071e3;
+  }
+  .btn-primary:hover { background: #005bb5; }
+  .btn-danger { color: #c8102e; }
+  .btn-icon {
+    padding: 6px 10px; font-size: 13px;
+  }
+
+  main {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 12px;
+    padding-bottom: 160px;
+  }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* Photo Add panel */
+  .site-bar {
+    background: #fff;
+    border: 1px solid #e5e5ea;
+    border-radius: 12px;
+    padding: 12px;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .site-bar select {
+    flex: 1;
+    font-family: inherit;
+    font-size: 15px;
+    border: 1px solid #e5e5ea;
+    border-radius: 8px;
+    padding: 8px 10px;
+    background: #fafafa;
+    min-width: 0;
+  }
+  .drop {
+    border: 2px dashed #d2d2d7;
+    border-radius: 12px;
+    padding: 22px 14px;
+    text-align: center;
+    color: #86868b;
+    font-size: 14px;
+    transition: all .15s;
+    cursor: pointer;
+    background: #fff;
+    margin-bottom: 12px;
+  }
+  .drop.dragover {
+    background: #eef6ff;
+    border-color: #0071e3;
+    color: #0071e3;
+  }
+  .drop strong { color: #1d1d1f; display: block; margin-bottom: 4px; font-size: 15px; }
+
+  .pending-head {
+    display: flex; align-items: center; gap: 8px;
+    margin: 12px 0 8px;
+    flex-wrap: wrap;
+  }
+  .pending-head .label-title {
+    font-size: 14px; font-weight: 600;
+    flex: 1;
+  }
+  .sel-tip {
+    font-size: 12px; color: #86868b;
+  }
+
+  .photos {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .thumb {
+    position: relative;
+    aspect-ratio: 1 / 1;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #f2f2f4;
+    cursor: pointer;
+    border: 3px solid transparent;
+    transition: border-color .12s, transform .08s;
+  }
+  .thumb.selected {
+    border-color: #0071e3;
+  }
+  .thumb:active { transform: scale(.97); }
+  .thumb img {
+    width: 100%; height: 100%; object-fit: cover; display: block;
+  }
+  .thumb .cat-tag {
+    position: absolute; left: 4px; bottom: 4px; right: 4px;
+    background: rgba(0,0,0,.65);
+    color: #fff;
+    font-size: 11px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    text-align: center;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .thumb .del {
+    position: absolute; top: 4px; right: 4px;
+    background: rgba(0,0,0,.6);
+    color: #fff;
+    border: none;
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    font-size: 13px; line-height: 1;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    padding: 0;
+  }
+  .thumb .checkbox {
+    position: absolute; top: 4px; left: 4px;
+    width: 22px; height: 22px;
+    background: rgba(255,255,255,.85);
+    border-radius: 50%;
+    border: 2px solid #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px;
+    color: transparent;
+  }
+  .thumb.selected .checkbox {
+    background: #0071e3;
+    color: #fff;
+    border-color: #0071e3;
+  }
+  /* 共有ON/OFFトグル (現場ページの写真のみ) */
+  .thumb .share-toggle {
+    position: absolute; top: 4px; left: 4px;
+    min-width: 22px; height: 22px;
+    padding: 0 6px;
+    background: rgba(0,160,80,.92);
+    color: #fff;
+    border-radius: 11px;
+    border: 2px solid #fff;
+    font-size: 11px; line-height: 1;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 600;
+    user-select: none;
+  }
+  .thumb .share-toggle.off {
+    background: rgba(120,120,128,.85);
+  }
+  .thumb.share-off {
+    opacity: .55;
+  }
+  .thumb.share-off::after {
+    content: '';
+    position: absolute; inset: 0;
+    background: repeating-linear-gradient(
+      45deg,
+      rgba(120,120,128,.0) 0 8px,
+      rgba(120,120,128,.18) 8px 16px
+    );
+    pointer-events: none;
+  }
+  /* Pending thumb: tag button (left-bottom) */
+  .thumb .tag-add {
+    position: absolute; left: 4px; bottom: 4px;
+    height: 22px;
+    padding: 0 8px;
+    background: rgba(0,0,0,.6);
+    color: #fff;
+    border: none;
+    border-radius: 11px;
+    font-size: 11px;
+    font-weight: 500;
+    cursor: pointer;
+    display: inline-flex; align-items: center; gap: 3px;
+    line-height: 1;
+  }
+  .thumb .tag-add:hover { background: rgba(0,0,0,.8); }
+  .thumb .tag-add.has { background: #0071e3; }
+  .thumb .tag-add svg {
+    width: 11px; height: 11px;
+  }
+
+  /* Sticky category bar */
+  .cat-bar {
+    position: fixed;
+    left: 0; right: 0;
+    bottom: 0;
+    background: rgba(255,255,255,.96);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-top: 1px solid #e5e5ea;
+    padding: 8px 10px;
+    padding-bottom: calc(8px + env(safe-area-inset-bottom));
+    z-index: 8;
+    display: none;
+  }
+  .cat-bar.show { display: block; }
+  .cat-bar-title {
+    font-size: 12px; color: #86868b;
+    margin-bottom: 6px;
+    padding: 0 2px;
+  }
+  .cat-bar-title b { color: #0071e3; }
+  .cat-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
+  .cat-btn {
+    background: #f2f2f4;
+    border: 1px solid transparent;
+    color: #1d1d1f;
+    font-size: 13px;
+    padding: 10px 4px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all .12s;
+    line-height: 1.2;
+  }
+  .cat-btn:hover { background: #e5e5ea; }
+  .cat-btn:active { transform: scale(.96); background: #d2d2d7; }
+  .cat-btn.primary {
+    background: #0071e3; color: #fff;
+  }
+  .cat-btn.danger { color: #c8102e; }
+
+  /* Tag chips (multi-select) */
+  .tag-grid {
+    display: flex; flex-wrap: wrap; gap: 6px;
+  }
+  .tag-btn {
+    background: #f2f2f4;
+    border: 1px solid #e5e5ea;
+    color: #1d1d1f;
+    font-size: 12px;
+    padding: 6px 11px;
+    border-radius: 14px;
+    cursor: pointer;
+    line-height: 1.2;
+    user-select: none;
+  }
+  .tag-btn:hover { background: #e5e5ea; }
+  .tag-btn.active {
+    background: #0071e3;
+    color: #fff;
+    border-color: #0071e3;
+  }
+  .tag-list-inline {
+    display: flex; flex-wrap: wrap; gap: 4px;
+    margin-top: 4px;
+  }
+  .tag-list-inline .pill {
+    background: #f2f2f4;
+    color: #424245;
+    font-size: 10.5px;
+    padding: 2px 7px;
+    border-radius: 10px;
+    line-height: 1.3;
+  }
+
+  /* Site list */
+  .site-card {
+    background: #fff;
+    border: 1px solid #e5e5ea;
+    border-radius: 12px;
+    margin-bottom: 10px;
+    overflow: hidden;
+  }
+  .site-head {
+    display: flex; align-items: center; gap: 8px;
+    padding: 14px 14px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .site-head:hover { background: #fafafa; }
+  .chevron {
+    width: 16px; height: 16px; flex-shrink: 0;
+    transition: transform .2s;
+    color: #86868b;
+  }
+  .open .chevron { transform: rotate(90deg); }
+  .site-no {
+    background: #0071e3; color: #fff;
+    font-size: 12px; font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 6px;
+    flex-shrink: 0;
+  }
+  .site-name {
+    flex: 1;
+    font-size: 15px; font-weight: 600;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .site-meta {
+    font-size: 11px; color: #86868b;
+    white-space: nowrap;
+  }
+  .site-body {
+    display: none;
+    padding: 0 14px 14px;
+    border-top: 1px solid #f2f2f4;
+  }
+  .open .site-body { display: block; }
+
+  .name-input {
+    width: 100%;
+    font-size: 14px;
+    padding: 8px 10px;
+    border: 1px solid #e5e5ea;
+    border-radius: 8px;
+    margin-top: 10px;
+    margin-bottom: 8px;
+    background: #fafafa;
+    outline: none;
+  }
+  .name-input:focus { background: #fff; border-color: #0071e3; }
+
+  .cat-section {
+    margin-top: 10px;
+  }
+  .cat-section-head {
+    font-size: 13px; font-weight: 600;
+    color: #1d1d1f;
+    margin-bottom: 6px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .cat-section-head .count-pill {
+    font-size: 11px; color: #86868b; font-weight: 400;
+  }
+
+  /* メモ検索 (提案ボックス上部) */
+  .memo-search {
+    background: #fff;
+    border: 1px solid #e5e5ea;
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-bottom: 14px;
+  }
+  .memo-search-head {
+    display: flex; gap: 6px; align-items: center;
+    font-size: 13px; font-weight: 600; color: #1d1d1f;
+    margin-bottom: 8px;
+  }
+  .memo-search-icon { font-size: 14px; }
+  .memo-search-input {
+    width: 100%;
+    font-family: inherit; font-size: 14px;
+    padding: 10px 36px 10px 12px;
+    border: 1px solid #e5e5ea;
+    border-radius: 8px;
+    background: #fafafa;
+    outline: none;
+    box-sizing: border-box;
+  }
+  .memo-search-input:focus { background: #fff; border-color: #0071e3; }
+  .memo-search-clear {
+    position: absolute; top: 50%; right: 8px;
+    transform: translateY(-50%);
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    background: rgba(0,0,0,.18);
+    color: #fff;
+    border: none;
+    cursor: pointer;
+    font-size: 14px; line-height: 1;
+    display: flex; align-items: center; justify-content: center;
+    padding: 0;
+  }
+  .memo-result {
+    background: #fafafa;
+    border: 1px solid #e5e5ea;
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-top: 8px;
+  }
+  .memo-result-head {
+    display: flex; align-items: baseline; gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 4px;
+  }
+  .memo-result-name {
+    font-size: 14px; font-weight: 600; color: #1d1d1f;
+  }
+  .memo-result-no {
+    font-size: 11px; color: #86868b; font-weight: 500;
+  }
+  .memo-result-meta {
+    font-size: 11px; color: #86868b;
+    display: flex; gap: 10px; flex-wrap: wrap;
+    margin-bottom: 6px;
+  }
+  .memo-result-snippet {
+    font-size: 13px; color: #1d1d1f;
+    background: #fff;
+    border-left: 3px solid #0071e3;
+    padding: 6px 10px;
+    border-radius: 4px;
+    margin-bottom: 8px;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .memo-result-snippet mark {
+    background: #fff3cd;
+    color: #1d1d1f;
+    padding: 0 2px; border-radius: 2px;
+  }
+  .memo-result-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+  .memo-result-empty {
+    text-align: center;
+    color: #86868b;
+    font-size: 13px;
+    padding: 18px 8px;
+  }
+
+  /* Suggestion box */
+  .sugg-card {
+    background: #fff;
+    border: 1px solid #e5e5ea;
+    border-radius: 12px;
+    margin-bottom: 12px;
+    padding: 14px;
+  }
+  .sugg-title {
+    font-size: 15px; font-weight: 600;
+    margin: 0 0 4px;
+  }
+  .sugg-sub {
+    font-size: 12px; color: #86868b;
+    margin-bottom: 10px;
+  }
+  .sugg-actions {
+    display: flex; gap: 6px;
+    margin-top: 10px;
+    flex-wrap: wrap;
+  }
+
+  /* Case (approved) */
+  .case-card {
+    background: #fff;
+    border: 1px solid #e5e5ea;
+    border-radius: 12px;
+    margin-bottom: 10px;
+    padding: 14px;
+  }
+  .case-no {
+    background: #34c759; color: #fff;
+    font-size: 11px; font-weight: 600;
+    padding: 3px 7px;
+    border-radius: 6px;
+    margin-right: 6px;
+  }
+
+  /* Empty state */
+  .empty {
+    text-align: center;
+    color: #86868b;
+    padding: 50px 20px;
+    font-size: 14px;
+  }
+  .empty h2 { font-size: 16px; color: #1d1d1f; margin: 0 0 6px; }
+
+  /* All-categories list section */
+  .ran-head {
+    display: flex; align-items: center; justify-content: space-between;
+    margin: 14px 0 8px;
+  }
+  .ran-head h3 {
+    font-size: 14px; font-weight: 600;
+    margin: 0;
+  }
+
+  /* Lightbox */
+  .lightbox {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,.9);
+    display: none;
+    align-items: center; justify-content: center;
+    z-index: 100;
+    padding: 16px;
+  }
+  .lightbox.show { display: flex; }
+  .lightbox img {
+    max-width: 100%; max-height: 100%;
+    border-radius: 8px;
+  }
+  .lightbox .close {
+    position: absolute; top: max(16px, env(safe-area-inset-top)); right: 16px;
+    background: rgba(255,255,255,.15);
+    color: #fff; border: none;
+    width: 36px; height: 36px; border-radius: 50%;
+    font-size: 18px; cursor: pointer;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed; bottom: 100px; left: 50%; transform: translateX(-50%);
+    background: #1d1d1f; color: #fff;
+    padding: 10px 18px; border-radius: 20px;
+    font-size: 13px;
+    opacity: 0; pointer-events: none;
+    transition: opacity .2s, transform .2s;
+    z-index: 200;
+    max-width: 90vw;
+    text-align: center;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(-4px); }
+
+  /* Modal (confirm / edit) */
+  .modal {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,.5);
+    display: none;
+    align-items: center; justify-content: center;
+    z-index: 300;
+    padding: 16px;
+  }
+  .modal.show { display: flex; }
+  .modal-card {
+    background: #fff;
+    border-radius: 14px;
+    width: 100%; max-width: 460px;
+    max-height: 80vh;
+    overflow-y: auto;
+    padding: 20px;
+  }
+  .modal-card h3 {
+    font-size: 17px; margin: 0 0 8px;
+  }
+  .modal-card p {
+    font-size: 14px; color: #424245;
+    margin: 0 0 14px;
+  }
+  .modal-actions {
+    display: flex; gap: 8px;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    margin-top: 14px;
+  }
+  .modal-actions button {
+    flex-shrink: 0;
+  }
+  .modal-card input.modal-input,
+  .modal-card textarea.modal-input {
+    width: 100%;
+    font-family: inherit; font-size: 14px;
+    padding: 10px 12px;
+    border: 1px solid #e5e5ea;
+    border-radius: 8px;
+    margin-bottom: 10px;
+    outline: none;
+    background: #fafafa;
+  }
+  .modal-card textarea.modal-input { min-height: 80px; resize: vertical; }
+  .modal-card input.modal-input:focus,
+  .modal-card textarea.modal-input:focus { background: #fff; border-color: #0071e3; }
+  .modal-card .cc-lbl {
+    display: block;
+    font-size: 12px; color: #86868b;
+    margin: 4px 0 4px; font-weight: 500;
+  }
+
+  /* 各部位写真タブ ---------------------------------------------------------- */
+  .parts-bucket-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 10px;
+  }
+  .parts-bucket-card {
+    background: #fff;
+    border: 1px solid #e5e5ea;
+    border-radius: 12px;
+    padding: 0;
+    overflow: hidden;
+    cursor: pointer;
+    text-align: left;
+    color: inherit;
+    font: inherit;
+    display: flex; flex-direction: column;
+    transition: transform .08s, border-color .12s;
+  }
+  .parts-bucket-card:active { transform: scale(.97); }
+  .parts-bucket-card .preview {
+    background: #f2f2f4;
+    aspect-ratio: 1 / 1;
+    overflow: hidden;
+    position: relative;
+  }
+  .parts-bucket-card .preview img {
+    width: 100%; height: 100%; object-fit: cover; display: block;
+  }
+  .parts-bucket-card .preview .placeholder {
+    display: flex; align-items: center; justify-content: center;
+    width: 100%; height: 100%;
+    color: #bcbcc4; font-size: 26px;
+  }
+  .parts-bucket-card .info {
+    padding: 8px 10px;
+  }
+  .parts-bucket-card .name {
+    font-size: 13px; font-weight: 600; color: #1d1d1f;
+    margin-bottom: 2px;
+    line-height: 1.2;
+    word-break: break-all;
+  }
+  .parts-bucket-card .count {
+    font-size: 11px; color: #86868b;
+  }
+  .parts-bucket-card.unsorted { border-style: dashed; }
+
+  .parts-detail-head {
+    background: #fff;
+    border-radius: 10px;
+    padding: 12px;
+    margin-bottom: 10px;
+    border: 1px solid #e5e5ea;
+  }
+  .parts-back-btn {
+    background: transparent;
+    border: none;
+    color: #0071e3;
+    font-size: 13px;
+    padding: 4px 0;
+    cursor: pointer;
+  }
+  .parts-actions {
+    display: flex; gap: 6px; align-items: center;
+    margin-top: 8px;
+    flex-wrap: wrap;
+  }
+  .parts-select-all {
+    background: #f2f2f4;
+    border: 1px solid #e5e5ea;
+    color: #1d1d1f;
+    font-size: 12px;
+    padding: 6px 10px;
+    border-radius: 14px;
+    cursor: pointer;
+  }
+  .parts-sel-count {
+    font-size: 12px; color: #1d1d1f; font-weight: 600;
+    background: #e8f0fe; padding: 4px 10px; border-radius: 10px;
+  }
+
+  .parts-photo-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 8px;
+    padding-bottom: 80px;   /* フローティングボタン分の余白 */
+  }
+  .parts-photo {
+    background: #fff;
+    border: 2px solid transparent;
+    border-radius: 10px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: transform .08s, border-color .12s;
+    position: relative;
+  }
+  .parts-photo:active { transform: scale(.97); }
+  .parts-photo.selected {
+    border-color: #0071e3;
+    box-shadow: 0 0 0 1px #0071e3 inset;
+  }
+  .parts-photo .img-wrap {
+    aspect-ratio: 1 / 1;
+    background: #f2f2f4;
+    overflow: hidden;
+    position: relative;
+  }
+  .parts-photo .img-wrap img {
+    width: 100%; height: 100%; object-fit: cover; display: block;
+  }
+  .parts-photo .check {
+    position: absolute; top: 6px; right: 6px;
+    width: 26px; height: 26px;
+    background: rgba(255,255,255,.92);
+    color: transparent;
+    border-radius: 50%;
+    border: 2px solid #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; font-weight: 700;
+    box-shadow: 0 1px 3px rgba(0,0,0,.15);
+  }
+  .parts-photo.selected .check {
+    background: #0071e3;
+    color: #fff;
+    border-color: #fff;
+  }
+  .parts-photo .meta {
+    padding: 6px 8px;
+    font-size: 11px;
+    color: #424245;
+    line-height: 1.35;
+  }
+  .parts-photo .meta .row {
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .parts-photo .meta .site-name {
+    font-weight: 600; color: #1d1d1f; font-size: 12px;
+  }
+  .parts-photo .meta .muted {
+    color: #86868b;
+  }
+
+  .parts-create-btn {
+    position: fixed;
+    left: 50%;
+    bottom: calc(16px + env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    background: #0071e3;
+    color: #fff;
+    border: none;
+    border-radius: 22px;
+    padding: 12px 22px;
+    font-size: 14px; font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(0,0,0,.18);
+    z-index: 50;
+  }
+  .parts-create-btn:disabled {
+    background: #c7c7cc;
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+
+  /* 新規記事作成モーダル (写真リスト) */
+  .create-case-photolist {
+    max-height: 30vh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    border: 1px solid #e5e5ea;
+    border-radius: 8px;
+    padding: 6px;
+    background: #fafafa;
+  }
+  .create-case-photo-row {
+    display: flex; align-items: center; gap: 8px;
+    background: #fff;
+    border-radius: 6px;
+    padding: 6px;
+    margin-bottom: 4px;
+  }
+  .create-case-photo-row img {
+    width: 44px; height: 44px;
+    border-radius: 4px;
+    object-fit: cover;
+    background: #f2f2f4;
+    flex-shrink: 0;
+  }
+  .create-case-photo-row .label {
+    flex: 1; min-width: 0;
+    font-size: 12px; color: #1d1d1f;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .create-case-photo-row .num {
+    font-size: 11px; color: #86868b;
+    background: #f2f2f4; border-radius: 10px;
+    padding: 2px 6px; min-width: 24px; text-align: center;
+  }
+  .create-case-photo-row button {
+    background: #f2f2f4;
+    border: none;
+    width: 28px; height: 28px;
+    border-radius: 4px;
+    font-size: 13px;
+    cursor: pointer;
+  }
+
+  /* Trash item */
+  .trash-card {
+    background: #fff;
+    border: 1px solid #e5e5ea;
+    border-radius: 10px;
+    padding: 12px;
+    margin-bottom: 8px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .trash-thumb {
+    width: 56px; height: 56px;
+    border-radius: 8px;
+    background: #f2f2f4;
+    flex-shrink: 0;
+    overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; color: #86868b;
+  }
+  .trash-thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .trash-info { flex: 1; min-width: 0; }
+  .trash-info .title { font-size: 14px; font-weight: 600; margin: 0 0 2px; }
+  .trash-info .sub { font-size: 11px; color: #86868b; }
+
+  /* iPhone調整 */
+  @media (max-width: 480px) {
+    main { padding: 10px; padding-bottom: 180px; }
+    h1 { font-size: 15px; }
+    .photos { grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); }
+    .btn-icon { font-size: 12px; padding: 6px 8px; }
+    .cat-grid { grid-template-columns: repeat(4, 1fr); }
+    .icon-btn { width: 34px; height: 34px; }
+  }
+  @media (max-width: 360px) {
+    .cat-btn { font-size: 12px; padding: 8px 2px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="h-row">
+    <h1>現場写真管理 <span class="save-ind" id="saveInd">✓ 保存済</span></h1>
+    <button class="icon-btn" id="undoBtn" title="戻る (元に戻す)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
+    </button>
+    <button class="icon-btn" id="redoBtn" title="進める (やり直し)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 14 20 9 15 4"/><path d="M4 20v-7a4 4 0 0 1 4-4h12"/></svg>
+    </button>
+    <button class="icon-btn" id="restoreBtn" title="1日前に戻す">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><polyline points="3 3 3 8 8 8"/></svg>
+    </button>
+    <button class="icon-btn" id="shareBtn" title="共有">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+    </button>
+    <button class="icon-btn" id="menuBtn" title="メニュー">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="12" cy="19" r="1.2"/></svg>
+    </button>
+  </div>
+  <div class="data-bar">
+    <button class="data-btn" id="quickExportBtn" title="JSONとして書き出してバックアップ">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      JSON書き出し
+    </button>
+    <button class="data-btn" id="quickImportBtn" title="JSONから復元・追加">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      JSON読込
+    </button>
+    <button class="data-btn" id="qualityModeBtn" title="写真取込時の画質モードを変更">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+      <span id="qualityModeLabel">画質</span>
+    </button>
+    <span class="storage-label" id="storageLabel">使用容量: —</span>
+  </div>
+</header>
+
+<div class="tabs">
+  <button class="tab active" data-tab="add">写真追加</button>
+  <button class="tab" data-tab="sites">現場一覧</button>
+  <button class="tab" data-tab="suggest">提案ボックス<span class="badge" id="suggBadge" style="display:none">0</span></button>
+  <button class="tab" data-tab="cases">施工事例</button>
+  <button class="tab" data-tab="parts">各部位写真</button>
+  <button class="tab" data-tab="trash">ゴミ箱</button>
+</div>
+
+<main id="main">
+
+  <!-- 写真追加 -->
+  <section class="panel active" data-panel="add">
+    <div class="site-bar">
+      <div style="font-size:12px;color:#86868b;flex-shrink:0">現場</div>
+      <select id="activeSiteSel"></select>
+      <button class="icon-btn" id="newSiteBtn" title="新規現場">＋</button>
+    </div>
+
+    <div class="drop" id="dropZone">
+      <strong>＋ 写真をまとめて選ぶ</strong>
+      タップして選択／ドラッグ&ドロップ
+      <input type="file" id="fileInput" accept="image/*" multiple style="display:none">
+    </div>
+
+    <div class="pending-head">
+      <div class="label-title">取り込んだ写真 <span class="sel-tip" id="selCount"></span></div>
+      <button class="btn-icon" id="selAllBtn">全選択</button>
+      <button class="btn-icon" id="selClearBtn">解除</button>
+    </div>
+    <div id="selHint" style="font-size:11px;color:#86868b;margin:0 2px 8px;display:none">
+      💡 写真をタップで複数選べます。下のカテゴリーボタンで分類 → 「保存」で確定。
+    </div>
+
+    <div class="photos" id="pendingPhotos"></div>
+
+    <div class="empty" id="addEmpty" style="display:none">
+      <h2>写真がありません</h2>
+      <div>上の枠から写真を選び、サムネイルをタップ → 下のボタンで一括分類できます。</div>
+    </div>
+  </section>
+
+  <!-- 現場一覧 -->
+  <section class="panel" data-panel="sites">
+    <div id="sitesList"></div>
+    <div class="empty" id="sitesEmpty" style="display:none">
+      <h2>現場がまだありません</h2>
+      <div>「写真追加」タブで現場を作成してください。</div>
+    </div>
+  </section>
+
+  <!-- 提案ボックス -->
+  <section class="panel" data-panel="suggest">
+    <!-- 現場メモ検索 -->
+    <div class="memo-search">
+      <div class="memo-search-head">
+        <span class="memo-search-icon" aria-hidden="true">🔍</span>
+        <span>現場メモ検索</span>
+      </div>
+      <div style="position:relative">
+        <input type="search" id="memoSearchInput" class="memo-search-input"
+          placeholder="例: 螺旋階段、吹抜け、中庭、駐車場 …" autocomplete="off">
+        <button type="button" id="memoSearchClearBtn" class="memo-search-clear" title="検索をクリア" aria-label="クリア" style="display:none">×</button>
+      </div>
+      <div id="memoSearchResults" style="display:none"></div>
+    </div>
+    <div id="suggList"></div>
+    <div class="empty" id="suggEmpty" style="display:none">
+      <h2>提案はまだありません</h2>
+      <div>各カテゴリで5現場分の写真が集まると、自動でまとめ提案がここに届きます。</div>
+    </div>
+  </section>
+
+  <!-- 施工事例 -->
+  <section class="panel" data-panel="cases">
+    <div id="casesList"></div>
+    <div class="empty" id="casesEmpty" style="display:none">
+      <h2>承認済みの施工事例はありません</h2>
+      <div>提案ボックスで「はい」を押すと、ここに保存されます。</div>
+    </div>
+  </section>
+
+  <!-- 各部位写真 -->
+  <section class="panel" data-panel="parts">
+    <!-- 部位一覧 (バケット選択画面) -->
+    <div id="partsView_buckets">
+      <div style="font-size:12px;color:#86868b;margin-bottom:8px;padding:0 2px">
+        登録された写真を部位ごとに見られます。部位カードをタップしてください。
+      </div>
+      <div id="partsBucketGrid" class="parts-bucket-grid"></div>
+      <div class="empty" id="partsBucketEmpty" style="display:none">
+        <h2>写真がまだありません</h2>
+        <div>写真を取り込んで現場に分類すると、ここで部位ごとに見られます。</div>
+      </div>
+    </div>
+    <!-- 部位詳細 (写真一覧 + 複数選択) -->
+    <div id="partsView_detail" style="display:none">
+      <div class="parts-detail-head">
+        <button type="button" id="partsBackBtn" class="parts-back-btn">← 部位一覧へ戻る</button>
+        <h2 id="partsDetailTitle" style="margin:6px 0 4px;font-size:17px"></h2>
+        <div id="partsDetailSub" style="font-size:12px;color:#86868b;margin-bottom:8px"></div>
+        <div class="parts-actions">
+          <button type="button" id="partsSelectAllBtn" class="parts-select-all">全選択</button>
+          <button type="button" id="partsClearSelBtn" class="parts-select-all">選択解除</button>
+          <span style="flex:1"></span>
+          <span id="partsSelCount" class="parts-sel-count">0枚 選択中</span>
+        </div>
+      </div>
+      <div id="partsPhotoList" class="parts-photo-list"></div>
+      <div id="partsDetailEmpty" class="empty" style="display:none">
+        <h2>この部位の写真はありません</h2>
+      </div>
+      <!-- フローティング: 新規記事作成 -->
+      <button type="button" id="partsCreateBtn" class="parts-create-btn" disabled>📝 新規記事作成 (0)</button>
+    </div>
+  </section>
+
+  <!-- ゴミ箱 -->
+  <section class="panel" data-panel="trash">
+    <div style="font-size:12px;color:#86868b;margin-bottom:10px;padding:0 4px">削除から3日間は復元できます。</div>
+    <div id="trashList"></div>
+    <div class="empty" id="trashEmpty" style="display:none">
+      <h2>ゴミ箱は空です</h2>
+      <div>削除した写真・現場・事例はここに3日間保管されます。</div>
+    </div>
+  </section>
+
+</main>
+
+<!-- 一括分類バー (写真選択時に表示) -->
+<div class="cat-bar" id="catBar">
+  <div class="cat-bar-title">
+    <b id="catBarCount">0</b> 枚を分類する
+    <span id="catBarChosen" style="margin-left:8px;color:#0071e3"></span>
+  </div>
+  <div class="cat-grid" id="catGrid"></div>
+  <div style="display:flex;gap:6px;margin-top:6px">
+    <button class="cat-btn" id="catDetailBtn" style="flex:1">詳細</button>
+    <button class="cat-btn primary" id="catCommitBtn" style="flex:1" disabled>保存</button>
+  </div>
+</div>
+
+<!-- Lightbox -->
+<div class="lightbox" id="lightbox">
+  <button class="close" id="lightboxClose">×</button>
+  <img id="lightboxImg" alt="">
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- Modal -->
+<div class="modal" id="modal">
+  <div class="modal-card" id="modalCard"></div>
+</div>
+
+<script>
+(() => {
+  // ========================================================================
+  // 定数
+  // ========================================================================
+  const STORAGE_KEY = 'site_photo_tool_v2';
+  const SNAPSHOT_KEY = 'site_photo_tool_v2_snap';
+  const HISTORY_LIMIT = 30;
+  const TRASH_DAYS = 3;
+  const SUGG_THRESHOLD = 5;             // 5現場たまったら提案
+  // 旧設定 (互換のため残置・現在は QUALITY_MODES が使われる)
+  const MAX_IMG_DIM = Infinity;
+  const IMG_QUALITY = 1.0;
+  const PRESERVE_ORIGINAL_QUALITY = true;
+
+  // 画質モード定義。容量と画質のバランスをユーザーが選択できるようにする。
+  // ・smart   : 視覚的にほぼ無劣化で WebP/JPEG 再圧縮 + 必要時のみ縮小 (デフォルト推奨)
+  // ・original: 一切再圧縮しない (EXIFも保持。最大容量を消費)
+  // ・archive : 軽い画質低下を許容して大幅に容量節約
+  const QUALITY_MODES = {
+    smart: {
+      label: '高画質・容量節約 (おすすめ)',
+      desc: '見た目はそのまま、容量を約 50〜70% 節約',
+      maxDim: 3200,        // 縦横の長辺をこのpx以下に (≧4032pxスマホは縮小される)
+      webpQ: 0.92,         // WebP 92% — 視覚的に元画質と区別困難な水準
+      jpegQ: 0.92,
+      minSizeKB: 400,      // この未満は処理せず原本を使用
+      skip: false
+    },
+    original: {
+      label: '原画質 (再圧縮なし)',
+      desc: 'EXIFも含め一切変更しません。容量は最大',
+      maxDim: Infinity,
+      webpQ: 1.0,
+      jpegQ: 1.0,
+      minSizeKB: 0,
+      skip: true
+    },
+    archive: {
+      label: '保存重視 (容量を大幅節約)',
+      desc: '長期保管向け。やや画質を落として容量を最小化',
+      maxDim: 2400,
+      webpQ: 0.82,
+      jpegQ: 0.82,
+      minSizeKB: 200,
+      skip: false
+    }
+  };
+  const DEFAULT_QUALITY_MODE = 'smart';
+
+  const CATEGORIES = [
+    'リビング','吹き抜け','浴室','脱衣所','トイレ','妻壁','防音壁',
+    '屋根','窓上','2F階段周り','1F階段周り','造作部屋','部屋','その他'
+  ];
+  // その他 はまとめ自動生成対象外
+  const AUTO_SUGGEST_CATEGORIES = CATEGORIES.filter(c => c !== 'その他');
+
+  // 旧バージョンで分類だった項目を保持表示するための互換リスト。
+  // 現在の「分類」欄には出さないが、既に保存されている写真の category がこれらの値の場合は
+  // 現場ページで引き続き元のラベルで表示される。
+  // 床 / 階段 / 下屋根 / 外屋根 は今回「分類」から「詳細タグ」へ移動したが、過去データを壊さない
+  // ためにここで互換保持する。
+  const LEGACY_CATEGORIES = [
+    '洗濯機', '真壁作り', 'ガレージ',
+    '床', '階段', '下屋根', '外屋根'
+  ];
+
+  // タグ (1枚の写真に複数付けられる)
+  // 基本タグ: 常時表示 (現在は無し)
+  const PRIMARY_TAGS = [];
+  // 詳細タグ: 「タグを開く ▼」ボタンで展開
+  // 屋根・窓上 は分類欄に移動したため、ここから外す。
+  // 代わりに 床・階段・下屋根・外屋根 を詳細タグへ追加。
+  const DETAILED_TAGS = [
+    '天井',
+    '床','階段','下屋根','外屋根',
+    '真壁作り','ロフト','洗濯機','ガレージ',
+    'y210','y240','y300','t200','t300',
+    'ダウンライト','ソーラー','配管','出窓','二重屋根','勾配屋根','ダクト'
+  ];
+  // 互換: 既存コードから参照されている TAGS
+  const TAGS = [...PRIMARY_TAGS, ...DETAILED_TAGS];
+
+  // ========================================================================
+  // State
+  // ========================================================================
+  /**
+   * localStorage に保存される state (写真本体は IndexedDB):
+   * state = {
+   *   nextSiteNo, nextCaseNo,
+   *   sites: [{no, name, memo, tags, photos:[{id, category, tags, addedAt}], createdAt, updatedAt}],
+   *   pending: [{id, addedAt}],            // 取り込み済み・分類前
+   *   suggestions: [{id, category, siteNos[], photoRefs[{siteNo,photoId}], title, memo, createdAt}],
+   *   cases: [{no, category, title, memo, tags, siteNos[], photos:[{id, fromSiteNo, tags}], createdAt, updatedAt}],
+   *   suggestedSets: { 'category|signature': true },  // 再提案防止
+   *   trash: [{id, type, label, data, deletedAt}],
+   *   activeSiteNo: number|null
+   * }
+   * IndexedDB (photos store):
+   *   { id: <photoId>, blob: <Blob image/jpeg>, addedAt: ms }
+   */
+  let state = createEmpty();
+  let history = [];      // 過去スナップショット
+  let future = [];       // 進める用
+  let selectedPending = new Set();   // 選択中の未分類写真ID
+  let activeTab = 'add';
+
+  // 分類フロー: 保存ボタンを押すまでは仮選択 (現場には移動しない)
+  let classifyState = { category: null, tags: new Set() };
+  function resetClassifyState() {
+    classifyState = { category: null, tags: new Set() };
+  }
+
+  function createEmpty() {
+    return {
+      nextSiteNo: 1, nextCaseNo: 1,
+      nextPhotoSeq: 1,            // 撮影順 (取込順) の通し番号
+      sites: [], pending: [],
+      suggestions: [], cases: [],
+      suggestedSets: {},
+      hiddenSuggestKeys: {},      // 非表示にした提案キー (再提案を防止)
+      trash: [],
+      activeSiteNo: null,
+      qualityMode: DEFAULT_QUALITY_MODE,   // 写真取込時の画質モード
+      schemaVersion: 4
+    };
+  }
+
+  // 施工フェーズ (AI学習用の正解ラベルとしても使える)
+  const PHASES = ['施工前', '施工中', '吹込み中', '施工後'];
+
+  // 写真1枚のAI用・メタデータ欄の初期値を返す。
+  // 既存データ保護のため「追加のみ・削除しない」設計。
+  function blankPhotoMeta() {
+    return {
+      // --- 将来AI用 (現在は手動分類が基本。AIを後から接続する受け皿) ---
+      aiCategory: null,      // AIが推定した分類
+      aiTags: [],            // AIが推定したタグ
+      aiConfidence: null,    // AI信頼度 0.0-1.0
+      aiSuggestedAt: null,   // AI判定を実行した日時
+      aiModel: null,         // 使用モデル名/バージョン
+      features: null,        // extractPhotoFeatures() の結果 (色統計や将来は埋め込みベクトル)
+      // --- 手動分類の修正履歴 (AI再学習の正解データになる) ---
+      history: [],           // [{at, from:{category,tags,phase}, to:{...}, by}]
+      // --- 撮影メタデータ ---
+      capturedAt: null,      // 撮影日時 (EXIF優先、無ければファイル更新日時)
+      captureOrder: null,    // 撮影順 (取込通し番号)
+      phase: null,           // 施工フェーズ (PHASES のいずれか)
+      // --- 共有対象フラグ (true=共有する / false=共有しない) ---
+      // 新規写真は true で取り込み。false の写真はアプリ内には残るが
+      // 共有・コピー・PDF など外部出力からは除外される。
+      shareInclude: true
+    };
+  }
+
+  // 共有対象判定 (旧データで未定義のものは true 扱い)
+  function isShareIncluded(p) {
+    return !p || p.shareInclude !== false;
+  }
+  // 共有対象だけを登録順で返す
+  function getSiteShareablePhotos(site) {
+    return getSitePhotosInCaptureOrder(site).filter(isShareIncluded);
+  }
+
+  // ========================================================================
+  // IndexedDB (写真本体のみ。100現場以上の大量データに対応)
+  // ========================================================================
+  const IDB_NAME = 'genba_photos_db';
+  const IDB_VERSION = 1;
+  const IDB_STORE = 'photos';
+  let _idb = null;
+  let _idbOpenPromise = null;
+
+  function openIDB() {
+    if (_idb) return Promise.resolve(_idb);
+    if (_idbOpenPromise) return _idbOpenPromise;
+    _idbOpenPromise = new Promise((res, rej) => {
+      if (!window.indexedDB) {
+        rej(new Error('IndexedDB が使えません'));
+        return;
+      }
+      const req = indexedDB.open(IDB_NAME, IDB_VERSION);
+      req.onupgradeneeded = e => {
+        const db = e.target.result;
+        if (!db.objectStoreNames.contains(IDB_STORE)) {
+          db.createObjectStore(IDB_STORE, { keyPath: 'id' });
+        }
+      };
+      req.onsuccess = e => { _idb = e.target.result; res(_idb); };
+      req.onerror = e => rej(e.target.error);
+      req.onblocked = () => rej(new Error('IDB blocked'));
+    });
+    return _idbOpenPromise;
+  }
+
+  function idbPut(id, blob) {
+    return openIDB().then(db => new Promise((res, rej) => {
+      const tx = db.transaction(IDB_STORE, 'readwrite');
+      tx.objectStore(IDB_STORE).put({ id, blob, addedAt: Date.now() });
+      tx.oncomplete = () => res();
+      tx.onerror = e => rej(e.target.error);
+      tx.onabort = e => rej(e.target.error);
+    }));
+  }
+  function idbGet(id) {
+    return openIDB().then(db => new Promise((res, rej) => {
+      const tx = db.transaction(IDB_STORE, 'readonly');
+      const r = tx.objectStore(IDB_STORE).get(id);
+      r.onsuccess = () => res(r.result ? r.result.blob : null);
+      r.onerror = e => rej(e.target.error);
+    }));
+  }
+  function idbDelete(id) {
+    return openIDB().then(db => new Promise((res, rej) => {
+      const tx = db.transaction(IDB_STORE, 'readwrite');
+      tx.objectStore(IDB_STORE).delete(id);
+      tx.oncomplete = () => res();
+      tx.onerror = e => rej(e.target.error);
+    }));
+  }
+  function idbAllKeys() {
+    return openIDB().then(db => new Promise((res, rej) => {
+      const tx = db.transaction(IDB_STORE, 'readonly');
+      const r = tx.objectStore(IDB_STORE).getAllKeys();
+      r.onsuccess = () => res(r.result || []);
+      r.onerror = e => rej(e.target.error);
+    }));
+  }
+  function idbEstimate() {
+    if (navigator.storage && navigator.storage.estimate) {
+      return navigator.storage.estimate();
+    }
+    return Promise.resolve({ usage: 0, quota: 0 });
+  }
+
+  // ----- Photo URL cache (Blob → object URL) -----
+  const photoURLCache = new Map(); // photoId -> object URL
+
+  function getPhotoURL(photoId) {
+    if (!photoId) return Promise.resolve('');
+    if (photoURLCache.has(photoId)) return Promise.resolve(photoURLCache.get(photoId));
+    return idbGet(photoId).then(blob => {
+      if (!blob) return '';
+      const url = URL.createObjectURL(blob);
+      photoURLCache.set(photoId, url);
+      return url;
+    }).catch(e => { console.error('getPhotoURL', e); return ''; });
+  }
+  function revokePhotoURL(photoId) {
+    if (photoURLCache.has(photoId)) {
+      try { URL.revokeObjectURL(photoURLCache.get(photoId)); } catch (e) {}
+      photoURLCache.delete(photoId);
+    }
+  }
+
+  // 描画後に呼ぶ: data-pid を持つ img を見つけて Blob URL を流し込む
+  function hydratePhotos(root) {
+    const scope = root || document;
+    const imgs = scope.querySelectorAll('img[data-pid]:not([data-hydrated])');
+    imgs.forEach(img => {
+      const pid = img.dataset.pid;
+      if (!pid) return;
+      img.dataset.hydrated = '1';
+      getPhotoURL(pid).then(url => {
+        if (url && img.isConnected) img.src = url;
+      });
+    });
+  }
+
+  // dataURL ⇔ Blob 変換 (旧形式インポートや書き出し用)
+  function dataURLToBlob(dataURL) {
+    const idx = dataURL.indexOf(',');
+    const meta = dataURL.substring(0, idx);
+    const b64 = dataURL.substring(idx + 1);
+    const mime = (meta.match(/data:([^;]+)/) || [null, 'image/jpeg'])[1];
+    const bin = atob(b64);
+    const len = bin.length;
+    const arr = new Uint8Array(len);
+    for (let i = 0; i < len; i++) arr[i] = bin.charCodeAt(i);
+    return new Blob([arr], { type: mime });
+  }
+  function blobToDataURL(blob) {
+    return new Promise((res, rej) => {
+      const r = new FileReader();
+      r.onload = () => res(r.result);
+      r.onerror = rej;
+      r.readAsDataURL(blob);
+    });
+  }
+
+  // 起動時: 旧形式 (state内に dataURL がある写真) を IDB へ移行
+  async function migrateInlineDataURLs() {
+    let migrated = 0;
+    const move = async (obj) => {
+      if (obj && typeof obj.dataURL === 'string' && obj.id) {
+        try {
+          await idbPut(obj.id, dataURLToBlob(obj.dataURL));
+          delete obj.dataURL;
+          migrated++;
+        } catch (e) { console.error('migrate failed for', obj.id, e); }
+      }
+    };
+    for (const p of (state.pending || [])) await move(p);
+    for (const s of (state.sites || [])) for (const p of (s.photos || [])) await move(p);
+    // ケースの旧形式 {dataURL, fromSiteNo} には id が無いので新規発行
+    for (const c of (state.cases || [])) {
+      for (const p of (c.photos || [])) {
+        if (typeof p.dataURL === 'string') {
+          const newId = p.id || uid();
+          try {
+            await idbPut(newId, dataURLToBlob(p.dataURL));
+            p.id = newId;
+            delete p.dataURL;
+            migrated++;
+          } catch (e) { console.error('migrate case photo', e); }
+        }
+      }
+    }
+    for (const t of (state.trash || [])) {
+      if (t.type === 'photo' && t.data && t.data.photo) await move(t.data.photo);
+      else if (t.type === 'pending' && t.data) await move(t.data);
+      else if (t.type === 'site' && t.data) for (const p of (t.data.photos || [])) await move(p);
+      else if (t.type === 'case' && t.data) {
+        for (const p of (t.data.photos || [])) {
+          if (typeof p.dataURL === 'string') {
+            const newId = p.id || uid();
+            try {
+              await idbPut(newId, dataURLToBlob(p.dataURL));
+              p.id = newId;
+              delete p.dataURL;
+              migrated++;
+            } catch (e) {}
+          }
+        }
+      }
+    }
+    if (migrated) {
+      saveNow();
+      console.log(`[migrate] ${migrated} 枚を IndexedDB へ移行しました`);
+    }
+  }
+
+  // 参照されていない IDB のデータを掃除 (3日経過したゴミ箱の写真等)
+  async function gcOrphanBlobs() {
+    try {
+      const referenced = new Set();
+      const addRef = (id) => { if (id) referenced.add(id); };
+      (state.pending || []).forEach(p => addRef(p.id));
+      (state.sites || []).forEach(s => (s.photos || []).forEach(p => addRef(p.id)));
+      (state.cases || []).forEach(c => (c.photos || []).forEach(p => addRef(p.id)));
+      (state.trash || []).forEach(t => {
+        if (!t || !t.data) return;
+        if (t.type === 'photo' && t.data.photo) addRef(t.data.photo.id);
+        else if (t.type === 'pending') addRef(t.data.id);
+        else if (t.type === 'site') (t.data.photos || []).forEach(p => addRef(p.id));
+        else if (t.type === 'case') (t.data.photos || []).forEach(p => addRef(p.id));
+      });
+      const allKeys = await idbAllKeys();
+      const orphan = allKeys.filter(k => !referenced.has(k));
+      for (const k of orphan) {
+        try { await idbDelete(k); revokePhotoURL(k); } catch (e) {}
+      }
+      if (orphan.length) console.log(`[gc] removed ${orphan.length} orphan blob(s) from IDB`);
+    } catch (e) { console.error('gc failed', e); }
+  }
+
+  // ========================================================================
+  // 写真スキーマ移行 (既存データを壊さず、不足フィールドだけ追加)
+  // ========================================================================
+  function ensurePhotoSchema(p) {
+    if (!p || typeof p !== 'object') return;
+    if (!Array.isArray(p.tags)) p.tags = [];
+    const meta = blankPhotoMeta();
+    for (const k of Object.keys(meta)) {
+      if (!(k in p)) p[k] = meta[k];
+    }
+    if (!Array.isArray(p.aiTags)) p.aiTags = [];
+    if (!Array.isArray(p.history)) p.history = [];
+  }
+  function migratePhotoSchema() {
+    (state.pending || []).forEach(ensurePhotoSchema);
+    (state.sites || []).forEach(s => {
+      if (typeof s.region !== 'string') s.region = '';
+      if (typeof s.tsubo !== 'string') s.tsubo = (s.tsubo != null ? String(s.tsubo) : '');
+      if (typeof s.thickness !== 'string') s.thickness = '';
+      if (typeof s.lowerRoofThickness !== 'string') s.lowerRoofThickness = '';
+      if (typeof s.builder !== 'string') s.builder = '';
+      if (!Array.isArray(s.tags)) s.tags = [];
+      // 共有文の手動編集内容 (null=自動生成 / 文字列=ユーザー編集を保持)
+      if (!('shareTextOverride' in s)) s.shareTextOverride = null;
+      (s.photos || []).forEach(ensurePhotoSchema);
+    });
+    // 非表示にした提案キー (一度非表示にしたら再提案しない)
+    if (!state.hiddenSuggestKeys || typeof state.hiddenSuggestKeys !== 'object') {
+      state.hiddenSuggestKeys = {};
+    }
+    // 既存の提案に kind/key/conditionLabel が無ければ補完 (旧データは category 扱い)
+    (state.suggestions || []).forEach(sg => {
+      if (!sg.kind) sg.kind = 'category';
+      if (!sg.conditionLabel) sg.conditionLabel = sg.category || '';
+      if (!sg.key) {
+        sg.key = sg.kind === 'category' ? `category:${sg.category || ''}` : '';
+      }
+    });
+    (state.cases || []).forEach(c => (c.photos || []).forEach(ensurePhotoSchema));
+    (state.trash || []).forEach(t => {
+      if (!t || !t.data) return;
+      if (t.type === 'photo' && t.data.photo) ensurePhotoSchema(t.data.photo);
+      else if (t.type === 'pending') ensurePhotoSchema(t.data);
+      else if (t.type === 'site') (t.data.photos || []).forEach(ensurePhotoSchema);
+      else if (t.type === 'case') (t.data.photos || []).forEach(ensurePhotoSchema);
+    });
+    if (typeof state.nextPhotoSeq !== 'number') {
+      // 既存写真数から通し番号を初期化
+      let max = 0;
+      const scan = p => { if (p && typeof p.captureOrder === 'number') max = Math.max(max, p.captureOrder); };
+      (state.pending || []).forEach(scan);
+      (state.sites || []).forEach(s => (s.photos || []).forEach(scan));
+      state.nextPhotoSeq = max + 1;
+    }
+    state.schemaVersion = 4;
+  }
+
+  // ========================================================================
+  // 撮影日時 (EXIF) 抽出 — ライブラリ無し・先頭128KBだけ読む軽量実装
+  // ========================================================================
+  function readExifDateTime(file) {
+    return new Promise(resolve => {
+      try {
+        if (!file || !/^image\/jpe?g$/i.test(file.type || '')) { resolve(null); return; }
+        const reader = new FileReader();
+        reader.onload = () => {
+          try { resolve(parseExifDate(new DataView(reader.result))); }
+          catch (e) { resolve(null); }
+        };
+        reader.onerror = () => resolve(null);
+        reader.readAsArrayBuffer(file.slice(0, 131072));
+      } catch (e) { resolve(null); }
+    });
+  }
+  function parseExifDate(view) {
+    if (view.byteLength < 4 || view.getUint16(0) !== 0xFFD8) return null; // not JPEG
+    let offset = 2;
+    while (offset + 4 < view.byteLength) {
+      const marker = view.getUint16(offset);
+      if (marker === 0xFFE1) {            // APP1 (EXIF)
+        return parseExifApp1(view, offset + 4);
+      }
+      if ((marker & 0xFF00) !== 0xFF00) break;
+      offset += 2 + view.getUint16(offset + 2);
+    }
+    return null;
+  }
+  function parseExifApp1(view, start) {
+    // "Exif\0\0"
+    if (view.getUint32(start) !== 0x45786966) return null;
+    const tiff = start + 6;
+    const little = view.getUint16(tiff) === 0x4949;
+    const u16 = o => view.getUint16(o, little);
+    const u32 = o => view.getUint32(o, little);
+    if (u16(tiff + 2) !== 0x002A) return null;
+    const ifd0 = tiff + u32(tiff + 4);
+    const findTag = (ifd, tag) => {
+      if (ifd + 2 > view.byteLength) return -1;
+      const n = u16(ifd);
+      for (let i = 0; i < n; i++) {
+        const e = ifd + 2 + i * 12;
+        if (e + 12 > view.byteLength) break;
+        if (u16(e) === tag) return e;
+      }
+      return -1;
+    };
+    const readAscii = (entry) => {
+      const num = u32(entry + 4);
+      let valOff = (num > 4) ? tiff + u32(entry + 8) : entry + 8;
+      let s = '';
+      for (let i = 0; i < num - 1 && valOff + i < view.byteLength; i++) {
+        s += String.fromCharCode(view.getUint8(valOff + i));
+      }
+      return s;
+    };
+    let dateStr = null;
+    const exifPtr = findTag(ifd0, 0x8769);   // EXIF sub-IFD
+    if (exifPtr >= 0) {
+      const exifIfd = tiff + u32(exifPtr + 8);
+      const dto = findTag(exifIfd, 0x9003);  // DateTimeOriginal
+      if (dto >= 0) dateStr = readAscii(dto);
+    }
+    if (!dateStr) {
+      const dt = findTag(ifd0, 0x0132);      // DateTime
+      if (dt >= 0) dateStr = readAscii(dt);
+    }
+    if (!dateStr) return null;
+    const m = dateStr.match(/(\d{4}):(\d{2}):(\d{2})[ T](\d{2}):(\d{2}):(\d{2})/);
+    if (!m) return null;
+    const t = new Date(+m[1], +m[2]-1, +m[3], +m[4], +m[5], +m[6]).getTime();
+    return isNaN(t) ? null : t;
+  }
+
+  // ========================================================================
+  // AI 画像判定インターフェース (将来拡張用の受け皿)
+  // ------------------------------------------------------------------------
+  // 現在は手動分類が基本。下記3関数を後から本実装へ差し替えるだけで、
+  // UI を変えずに AI 自動分類を有効化できる設計。
+  // 蓄積された手動タグ・修正履歴 (history) が AI の正解データになる。
+  // ========================================================================
+
+  // 写真の軽量な特徴量を抽出 (色・明るさ統計)。スマホでも軽い。
+  // 将来: ここで TensorFlow.js 等のモデル埋め込みベクトルを返すよう拡張可能。
+  async function extractPhotoFeatures(photoId) {
+    try {
+      const blob = await idbGet(photoId);
+      if (!blob) return null;
+      let bmp;
+      if (window.createImageBitmap) {
+        bmp = await createImageBitmap(blob);
+      } else {
+        return null; // 旧環境はスキップ (将来フォールバック追加可)
+      }
+      const W = 32, H = 32;
+      const canvas = document.createElement('canvas');
+      canvas.width = W; canvas.height = H;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(bmp, 0, 0, W, H);
+      const data = ctx.getImageData(0, 0, W, H).data;
+      let r = 0, g = 0, b = 0, lum = 0;
+      const n = W * H;
+      for (let i = 0; i < data.length; i += 4) {
+        r += data[i]; g += data[i+1]; b += data[i+2];
+        lum += 0.299*data[i] + 0.587*data[i+1] + 0.114*data[i+2];
+      }
+      const feat = {
+        version: 1,
+        width: bmp.width, height: bmp.height,
+        aspectRatio: +(bmp.width / Math.max(1, bmp.height)).toFixed(3),
+        avgColor: [Math.round(r/n), Math.round(g/n), Math.round(b/n)],
+        brightness: Math.round(lum/n),
+        extractedAt: Date.now()
+        // 将来: embedding:[...], modelVersion:'...' などを追加
+      };
+      if (bmp.close) bmp.close();
+      return feat;
+    } catch (e) {
+      console.error('extractPhotoFeatures', e);
+      return null;
+    }
+  }
+
+  // 写真の分類候補を返す (★将来のAI差し替えポイント)
+  // 戻り値: { category, confidence, source }
+  async function classifyPhoto(photoId) {
+    // === 将来ここに画像認識モデルを接続 ===
+    //   const features = await extractPhotoFeatures(photoId);
+    //   return await aiModel.predictCategory(features);
+    // 現在は判定しない (手動分類が基本)。
+    return { category: null, confidence: 0, source: 'manual-only' };
+  }
+
+  // 写真のタグ候補を返す (★将来のAI差し替えポイント)
+  // 戻り値: { tags:[], confidence, source }
+  async function suggestTags(photoId) {
+    // === 将来ここにタグ推定モデルを接続 ===
+    // 蓄積された手動タグ・history を学習データに使える。
+    return { tags: [], confidence: 0, source: 'manual-only' };
+  }
+
+  // AI判定を実行し、結果を写真オブジェクトの ai 欄へ保存する統合関数。
+  // 将来 UI に「AI判定」ボタンを足してこれを呼ぶだけで動く。
+  async function runAIClassification(photo) {
+    if (!photo || !photo.id) return null;
+    const [cls, sug, feat] = await Promise.all([
+      classifyPhoto(photo.id),
+      suggestTags(photo.id),
+      extractPhotoFeatures(photo.id)
+    ]);
+    photo.aiCategory = cls ? cls.category : null;
+    photo.aiConfidence = cls ? cls.confidence : null;
+    photo.aiTags = sug ? (sug.tags || []) : [];
+    photo.aiModel = (cls && cls.source) || null;
+    photo.aiSuggestedAt = Date.now();
+    photo.features = feat;
+    return { cls, sug, feat };
+  }
+
+  // 手動修正を history に記録 (AI再学習用の正解データ)
+  function recordTagCorrection(photo, before, after, by) {
+    if (!photo) return;
+    if (!Array.isArray(photo.history)) photo.history = [];
+    photo.history.push({
+      at: Date.now(),
+      from: before,
+      to: after,
+      by: by || 'manual'
+    });
+    // 履歴が増えすぎないよう上限 (古いものから捨てる)
+    if (photo.history.length > 50) photo.history = photo.history.slice(-50);
+  }
+
+  // ========================================================================
+  // 永続化
+  // ========================================================================
+  let saveTimer = null;
+  function saveSoon() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(saveNow, 200);
+  }
+  function saveNow() {
+    if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
+    try {
+      // localStorage には軽量メタデータのみ (写真本体は IDB)
+      const json = JSON.stringify(state);
+      localStorage.setItem(STORAGE_KEY, json);
+      showSaveIndicator(true);
+      // IDB 込みの合計使用量を非同期で更新
+      if (typeof refreshStorageUsage === 'function') refreshStorageUsage();
+    } catch (e) {
+      showSaveIndicator(false);
+      toast('保存失敗：容量上限の可能性。JSON書き出しでバックアップを推奨');
+      console.error(e);
+    }
+    maybeDailySnapshot();
+  }
+  // ブラウザ閉じる・タブ切替・スリープ前に確実に保存
+  function flushSave() {
+    if (saveTimer) saveNow();
+  }
+  function showSaveIndicator(ok) {
+    const ind = document.getElementById('saveInd');
+    if (!ind) return;
+    ind.textContent = ok ? '✓ 保存済' : '⚠ 保存失敗';
+    ind.classList.toggle('error', !ok);
+    ind.classList.add('show');
+    clearTimeout(ind._timer);
+    ind._timer = setTimeout(() => ind.classList.remove('show'), ok ? 1200 : 4000);
+  }
+  function updateStorageLabel(byteLen) {
+    const label = document.getElementById('storageLabel');
+    if (!label) return;
+    const kb = byteLen / 1024;
+    const txt = kb < 1024 ? `${kb.toFixed(0)} KB` : `${(kb/1024).toFixed(1)} MB`;
+    // localStorageの目安上限 5MB
+    const pct = Math.min(100, Math.round(byteLen / (5 * 1024 * 1024) * 100));
+    label.textContent = `保存容量: ${txt} (約${pct}%)`;
+    label.style.color = pct > 85 ? '#ff3b30' : (pct > 70 ? '#ff9500' : '#86868b');
+  }
+  function load() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        state = { ...createEmpty(), ...parsed };
+        // 起動直後に容量表示を埋める (描画が終わってから)
+        setTimeout(() => updateStorageLabel(raw.length), 0);
+      } else {
+        setTimeout(() => updateStorageLabel(0), 0);
+      }
+    } catch (e) {
+      console.error('load error', e);
+      state = createEmpty();
+    }
+    pruneTrash();
+  }
+
+  // 1日前のスナップショット
+  function maybeDailySnapshot() {
+    try {
+      const raw = localStorage.getItem(SNAPSHOT_KEY);
+      const snap = raw ? JSON.parse(raw) : null;
+      const now = Date.now();
+      if (!snap || (now - snap.savedAt) > 24 * 60 * 60 * 1000) {
+        localStorage.setItem(SNAPSHOT_KEY, JSON.stringify({
+          savedAt: now,
+          state: state
+        }));
+      }
+    } catch (e) {
+      console.error('snapshot error', e);
+    }
+  }
+
+  // ========================================================================
+  // History (Undo/Redo)
+  // ========================================================================
+  function snapshot() {
+    return JSON.stringify(state);
+  }
+  function pushHistory() {
+    history.push(snapshot());
+    if (history.length > HISTORY_LIMIT) history.shift();
+    future = [];
+    updateUndoRedoBtns();
+  }
+  function undo() {
+    if (!history.length) { toast('これ以上戻せません'); return; }
+    future.push(snapshot());
+    state = JSON.parse(history.pop());
+    saveNow();
+    renderAll();
+    updateUndoRedoBtns();
+    toast('元に戻しました');
+  }
+  function redo() {
+    if (!future.length) { toast('進められる操作はありません'); return; }
+    history.push(snapshot());
+    state = JSON.parse(future.pop());
+    saveNow();
+    renderAll();
+    updateUndoRedoBtns();
+    toast('やり直しました');
+  }
+  function updateUndoRedoBtns() {
+    document.getElementById('undoBtn').disabled = history.length === 0;
+    document.getElementById('redoBtn').disabled = future.length === 0;
+  }
+
+  // ========================================================================
+  // ユーティリティ
+  // ========================================================================
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+
+  function fmtDate(ts) {
+    const d = new Date(ts);
+    const pad = n => String(n).padStart(2,'0');
+    return `${d.getFullYear()}/${pad(d.getMonth()+1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+  function fmtDateShort(ts) {
+    const d = new Date(ts);
+    const pad = n => String(n).padStart(2,'0');
+    return `${pad(d.getMonth()+1)}/${pad(d.getDate())}`;
+  }
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, c => ({
+      '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+    }[c]));
+  }
+  function escapeAttr(s) { return escapeHtml(s); }
+
+  function toast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => t.classList.remove('show'), 2000);
+  }
+
+  // No.1-5 形式 or No.1.2.4.6.8 形式に整形
+  function formatNoList(nos) {
+    if (!nos || !nos.length) return '';
+    const sorted = [...nos].sort((a,b) => a-b);
+    let consecutive = true;
+    for (let i = 1; i < sorted.length; i++) {
+      if (sorted[i] !== sorted[i-1] + 1) { consecutive = false; break; }
+    }
+    if (consecutive && sorted.length >= 2) {
+      return `${sorted[0]}-${sorted[sorted.length-1]}`;
+    }
+    return sorted.join('.');
+  }
+
+  // Image を File/Blob から復号
+  function loadImageFromFile(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => { resolve({ img, url }); };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('image decode failed')); };
+      img.src = url;
+    });
+  }
+
+  // canvas → Blob (WebP/JPEG 等)
+  function canvasToBlobAsync(canvas, type, quality) {
+    return new Promise((resolve) => {
+      if (canvas.toBlob) {
+        canvas.toBlob(b => resolve(b), type, quality);
+      } else {
+        try {
+          const dURL = canvas.toDataURL(type, quality);
+          resolve(dataURLToBlob(dURL));
+        } catch (e) { resolve(null); }
+      }
+    });
+  }
+
+  // File オブジェクトを Blob に揃える (slice で MIME を保持)
+  function fileAsPlainBlob(file) {
+    try {
+      return file.slice(0, file.size, file.type || 'image/jpeg');
+    } catch (e) {
+      return file;
+    }
+  }
+
+  // 写真ファイルを画質モードに従って IndexedDB 用 Blob に変換する。
+  // 互換のため関数名は据え置き (呼び出し側を変更しない)。
+  // 戻り値: { blob, mode } を resolve するが、既存コードは blob だけを使うので
+  //         Promise<Blob> として動作するよう blob を resolve する。
+  function fileToResizedBlob(file) {
+    return new Promise(async (resolve, reject) => {
+      if (!file) return reject(new Error('no file'));
+      if (file.type && !file.type.startsWith('image/')) {
+        return reject(new Error('not image'));
+      }
+      const modeKey = (state && state.qualityMode) || DEFAULT_QUALITY_MODE;
+      const mode = QUALITY_MODES[modeKey] || QUALITY_MODES[DEFAULT_QUALITY_MODE];
+
+      // 1. 原画質モード: 一切再圧縮しない (EXIF含めて完全保持)
+      if (mode.skip) {
+        return resolve(fileAsPlainBlob(file));
+      }
+
+      // 2. 既に小さいファイルは処理しない (再圧縮するとかえって大きくなる場合がある)
+      if (file.size < mode.minSizeKB * 1024) {
+        return resolve(fileAsPlainBlob(file));
+      }
+
+      // 3. 画像を復号
+      let img, url;
+      try {
+        const r = await loadImageFromFile(file);
+        img = r.img; url = r.url;
+      } catch (e) {
+        // 復号失敗 (例: 非iOSでのHEIC、破損ファイル) → 原本をそのまま保存
+        return resolve(fileAsPlainBlob(file));
+      }
+
+      try {
+        let { naturalWidth: w, naturalHeight: h } = img;
+        // 長辺がモード上限より大きい場合のみ縮小
+        let newW = w, newH = h;
+        if (Math.max(w, h) > mode.maxDim) {
+          const r = mode.maxDim / Math.max(w, h);
+          newW = Math.round(w * r);
+          newH = Math.round(h * r);
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = newW; canvas.height = newH;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, newW, newH);
+
+        // WebP を優先 (同等画質で JPEG より約 25-35% 小さい)
+        // 一部古い iOS で WebP エンコードが空になる場合に備えて JPEG もフォールバックとして用意
+        const webpBlob = await canvasToBlobAsync(canvas, 'image/webp', mode.webpQ);
+        const jpegBlob = await canvasToBlobAsync(canvas, 'image/jpeg', mode.jpegQ);
+
+        // 候補の中で最も小さい有効な結果を採用 (原本も候補に含めて、もし原本の方が
+        // 小さければ原本を残す)
+        const candidates = [];
+        candidates.push({ blob: fileAsPlainBlob(file), label: 'original' });
+        if (webpBlob && webpBlob.size > 0) candidates.push({ blob: webpBlob, label: 'webp' });
+        if (jpegBlob && jpegBlob.size > 0) candidates.push({ blob: jpegBlob, label: 'jpeg' });
+        candidates.sort((a, b) => a.blob.size - b.blob.size);
+        resolve(candidates[0].blob);
+      } catch (e) {
+        // 想定外の失敗は原本にフォールバック
+        resolve(fileAsPlainBlob(file));
+      } finally {
+        if (url) URL.revokeObjectURL(url);
+      }
+    });
+  }
+
+  // ========================================================================
+  // Trash
+  // ========================================================================
+  function pruneTrash() {
+    const cutoff = Date.now() - TRASH_DAYS * 24 * 60 * 60 * 1000;
+    const before = (state.trash || []).length;
+    state.trash = (state.trash || []).filter(t => t.deletedAt > cutoff);
+    if (state.trash.length !== before) {
+      // 期限切れがあったので IDB の孤立データを掃除 (fire & forget)
+      if (typeof gcOrphanBlobs === 'function') {
+        gcOrphanBlobs().then(() => { if (typeof refreshStorageUsage === 'function') refreshStorageUsage(); });
+      }
+    }
+  }
+  function moveToTrash(type, label, data) {
+    state.trash.unshift({
+      id: uid(),
+      type, label, data,
+      deletedAt: Date.now()
+    });
+  }
+  function restoreTrash(id) {
+    const idx = state.trash.findIndex(t => t.id === id);
+    if (idx < 0) return;
+    const item = state.trash[idx];
+    pushHistory();
+    try {
+      if (item.type === 'photo') {
+        // data: { siteNo, photo }   photo.id は IDB の blob を参照
+        const site = state.sites.find(s => s.no === item.data.siteNo);
+        if (site) {
+          site.photos.push(item.data.photo);
+          site.updatedAt = Date.now();
+        } else {
+          // 元の現場が無いので未分類へ戻す
+          state.pending.push({
+            id: item.data.photo.id,
+            addedAt: Date.now()
+          });
+        }
+      } else if (item.type === 'pending') {
+        state.pending.push(item.data);
+      } else if (item.type === 'site') {
+        // 連番再付与せず元のNo.を保持
+        state.sites.push(item.data);
+      } else if (item.type === 'case') {
+        state.cases.push(item.data);
+      } else if (item.type === 'suggestion') {
+        state.suggestions.push(item.data);
+      }
+      state.trash.splice(idx, 1);
+      saveNow();
+      renderAll();
+      toast('復元しました');
+    } catch (e) {
+      console.error(e);
+      toast('復元に失敗しました');
+    }
+  }
+  async function purgeTrash(id) {
+    const idx = state.trash.findIndex(t => t.id === id);
+    if (idx < 0) return;
+    const item = state.trash[idx];
+    pushHistory();
+    state.trash.splice(idx, 1);
+    saveNow();
+    renderTrash();
+    // 該当データの IDB blob も削除
+    const idsToDelete = [];
+    if (item && item.data) {
+      if (item.type === 'photo' && item.data.photo) idsToDelete.push(item.data.photo.id);
+      else if (item.type === 'pending') idsToDelete.push(item.data.id);
+      else if (item.type === 'site') (item.data.photos || []).forEach(p => p.id && idsToDelete.push(p.id));
+      else if (item.type === 'case') (item.data.photos || []).forEach(p => p.id && idsToDelete.push(p.id));
+    }
+    for (const k of idsToDelete) {
+      try { await idbDelete(k); revokePhotoURL(k); } catch (e) {}
+    }
+    refreshStorageUsage();
+  }
+
+  // ========================================================================
+  // 現場 操作
+  // ========================================================================
+  function createSite(name) {
+    pushHistory();
+    const site = {
+      no: state.nextSiteNo++,
+      name: name || `現場${state.nextSiteNo - 1}`,
+      memo: '',
+      tags: [],
+      region: '',              // 地域
+      tsubo: '',               // 坪数
+      thickness: '',           // 壁厚
+      lowerRoofThickness: '',  // 下屋根厚
+      builder: '',             // 工務店名
+      shareTextOverride: null, // 共有文の手動編集内容 (null なら自動生成)
+      photos: [],
+      createdAt: Date.now(),
+      updatedAt: Date.now()
+    };
+    state.sites.push(site);
+    state.activeSiteNo = site.no;
+    saveNow();
+    return site;
+  }
+  function deleteSite(no) {
+    const idx = state.sites.findIndex(s => s.no === no);
+    if (idx < 0) return;
+    pushHistory();
+    const site = state.sites.splice(idx, 1)[0];
+    moveToTrash('site', `現場 No.${site.no} ${site.name || ''}`, site);
+    if (state.activeSiteNo === no) {
+      state.activeSiteNo = state.sites.length ? state.sites[state.sites.length-1].no : null;
+    }
+    saveNow();
+    renderAll();
+    toast(`現場 No.${no} を削除しました`);
+  }
+  function renameSite(no, newName) {
+    const site = state.sites.find(s => s.no === no);
+    if (!site) return;
+    if (site.name === newName) return;
+    pushHistory();
+    site.name = newName;
+    site.updatedAt = Date.now();
+    saveNow();
+  }
+  function getActiveSite() {
+    return state.sites.find(s => s.no === state.activeSiteNo) || null;
+  }
+  function ensureActiveSite() {
+    if (!state.activeSiteNo && state.sites.length) {
+      state.activeSiteNo = state.sites[state.sites.length-1].no;
+    }
+  }
+
+  // ========================================================================
+  // 写真 操作
+  // ========================================================================
+  async function addPendingPhotos(files) {
+    if (!files.length) return;
+    pushHistory();
+    let count = 0;
+    for (const f of files) {
+      try {
+        // 撮影日時: EXIF優先、無ければファイル更新日時
+        const exifTs = await readExifDateTime(f);
+        const blob = await fileToResizedBlob(f);
+        const id = uid();
+        await idbPut(id, blob);
+        const photo = {
+          id,
+          addedAt: Date.now(),
+          tags: [],
+          ...blankPhotoMeta()
+        };
+        photo.capturedAt = exifTs || f.lastModified || Date.now();
+        photo.captureOrder = state.nextPhotoSeq++;
+        state.pending.push(photo);
+        count++;
+      } catch (e) {
+        console.error('photo intake failed', e);
+      }
+    }
+    saveNow();
+    renderAddPanel();
+    if (count) toast(`${count}枚を取り込みました。タップで選択 → 下のボタンで分類`);
+  }
+
+  function classifySelected(category, extraTags) {
+    if (!selectedPending.size) { toast('写真を選んでください'); return; }
+    const addTags = Array.isArray(extraTags) ? extraTags : [];
+    // 分類が無い場合は、最低 1 つタグが付いていれば「タグのみで保存」を許可
+    if (!category && addTags.length === 0) {
+      toast('分類またはタグを選んでください'); return;
+    }
+    const catOrNull = category || null;
+    let site = getActiveSite();
+    if (!site) {
+      site = createSite('現場' + state.nextSiteNo);
+    }
+    pushHistory();
+    const movedPhotos = [];
+    state.pending = state.pending.filter(p => {
+      if (selectedPending.has(p.id)) {
+        const oldTags = Array.isArray(p.tags) ? p.tags : [];
+        const merged = [...new Set([...oldTags, ...addTags])];
+        ensurePhotoSchema(p);   // メタデータ欄を確実に揃える
+        const ph = {
+          id: p.id,           // IDB の Blob を引き続き参照
+          category: catOrNull,
+          tags: merged,
+          addedAt: Date.now(),
+          // 撮影メタデータ・AI欄・履歴を取り込み時から引き継ぐ
+          capturedAt: p.capturedAt || null,
+          captureOrder: p.captureOrder || null,
+          phase: p.phase || null,
+          aiCategory: p.aiCategory || null,
+          aiTags: Array.isArray(p.aiTags) ? p.aiTags : [],
+          aiConfidence: (typeof p.aiConfidence === 'number') ? p.aiConfidence : null,
+          aiSuggestedAt: p.aiSuggestedAt || null,
+          aiModel: p.aiModel || null,
+          features: p.features || null,
+          history: Array.isArray(p.history) ? p.history : [],
+          // 共有フラグを引き継ぐ。pending時に明示的に false に設定されていない限り true。
+          shareInclude: (p.shareInclude !== false)
+        };
+        site.photos.push(ph);
+        movedPhotos.push(ph);
+        return false;
+      }
+      return true;
+    });
+    site.updatedAt = Date.now();
+    selectedPending.clear();
+    resetClassifyState();
+    saveNow();
+    renderAddPanel();
+    if (catOrNull) {
+      toast(`${movedPhotos.length}枚を「${catOrNull}」に分類`);
+    } else {
+      const tagPart = addTags.length ? `（タグ: ${addTags.join(', ')}）` : '';
+      toast(`${movedPhotos.length}枚を保存しました${tagPart}`);
+    }
+    // 提案生成チェック (カテゴリが付いた時のみ)
+    if (catOrNull) checkAutoSuggest();
+  }
+
+  function deletePendingPhoto(photoId) {
+    const idx = state.pending.findIndex(p => p.id === photoId);
+    if (idx < 0) return;
+    pushHistory();
+    const p = state.pending.splice(idx, 1)[0];
+    selectedPending.delete(photoId);
+    moveToTrash('pending', '未分類の写真', p);
+    saveNow();
+    renderAddPanel();
+  }
+
+  function deleteSitePhoto(siteNo, photoId) {
+    const site = state.sites.find(s => s.no === siteNo);
+    if (!site) return;
+    const idx = site.photos.findIndex(p => p.id === photoId);
+    if (idx < 0) return;
+    pushHistory();
+    const photo = site.photos.splice(idx, 1)[0];
+    site.updatedAt = Date.now();
+    moveToTrash('photo', `No.${siteNo} ${photo.category || '(未分類)'}`, { siteNo, photo });
+    saveNow();
+    renderAll();
+  }
+
+  // 写真の共有ON/OFFを切り替え (現場の写真用)
+  function toggleSitePhotoShareInclude(siteNo, photoId) {
+    const site = state.sites.find(s => s.no === siteNo);
+    if (!site) return;
+    const photo = site.photos.find(p => p.id === photoId);
+    if (!photo) return;
+    ensurePhotoSchema(photo);
+    pushHistory();
+    photo.shareInclude = (photo.shareInclude === false);
+    site.updatedAt = Date.now();
+    saveNow();
+    renderAll();
+  }
+
+  // 現場の写真を再分類 / タグ更新
+  function reassignSitePhotoCategory(siteNo, photoId, newCategory) {
+    const site = state.sites.find(s => s.no === siteNo);
+    if (!site) return;
+    const photo = site.photos.find(p => p.id === photoId);
+    if (!photo || photo.category === newCategory) return;
+    pushHistory();
+    photo.category = newCategory;
+    site.updatedAt = Date.now();
+    saveNow();
+    renderAll();
+    checkAutoSuggest();
+  }
+  function reassignSitePhotoCategoryAndTags(siteNo, photoId, newCategory, newTags, newPhase) {
+    const site = state.sites.find(s => s.no === siteNo);
+    if (!site) return;
+    const photo = site.photos.find(p => p.id === photoId);
+    if (!photo) return;
+    ensurePhotoSchema(photo);
+    const tagsArr = Array.isArray(newTags) ? [...new Set(newTags)] : [];
+    const phaseVal = (newPhase !== undefined) ? newPhase : photo.phase;
+    const catChanged = photo.category !== newCategory;
+    const tagsChanged = JSON.stringify(photo.tags || []) !== JSON.stringify(tagsArr);
+    const phaseChanged = (photo.phase || null) !== (phaseVal || null);
+    if (!catChanged && !tagsChanged && !phaseChanged) return;
+    pushHistory();
+    // 修正履歴を記録 (AI再学習用の正解データ)
+    recordTagCorrection(photo,
+      { category: photo.category, tags: [...(photo.tags || [])], phase: photo.phase || null },
+      { category: newCategory, tags: tagsArr, phase: phaseVal || null },
+      'manual'
+    );
+    photo.category = newCategory;
+    photo.tags = tagsArr;
+    photo.phase = phaseVal || null;
+    site.updatedAt = Date.now();
+    saveNow();
+    renderAll();
+    if (catChanged) checkAutoSuggest();
+  }
+
+  // ========================================================================
+  // 提案 / 自動生成
+  // ========================================================================
+  // 既存の提案 / 採用済み事例 / 非表示キー との重複を判定するヘルパー
+  function isSuggestionDuplicate(kind, conditionLabel, siteNos) {
+    // 同条件 + 同じ現場集合 (順序非依存) の事例
+    const sorted = [...siteNos].sort((a,b) => a-b).join(',');
+    const matchSet = (arr) => {
+      if (!arr || arr.length !== siteNos.length) return false;
+      return [...arr].sort((a,b)=>a-b).join(',') === sorted;
+    };
+    if (state.cases.some(c => (c.kind || 'category') === kind &&
+        (c.conditionLabel || c.category) === conditionLabel &&
+        matchSet(c.siteNos))) return true;
+    if (state.suggestions.some(s => (s.kind || 'category') === kind &&
+        (s.conditionLabel || s.category) === conditionLabel &&
+        matchSet(s.siteNos))) return true;
+    return false;
+  }
+
+  // 1現場から representative な写真ID (最初の N 枚) を返す
+  function pickRepresentativePhotoRefs(site, limit) {
+    const refs = [];
+    const ordered = getSitePhotosInCaptureOrder(site).filter(isShareIncluded);
+    for (const p of ordered) {
+      refs.push({ siteNo: site.no, photoId: p.id });
+      if (refs.length >= limit) break;
+    }
+    return refs;
+  }
+
+  function checkAutoSuggest() {
+    let created = 0;
+    const newestList = [];
+
+    // 提案を1件追加する内部関数
+    const addSuggestion = ({ kind, conditionLabel, key, siteNos, photoRefs, title }) => {
+      // 非表示にされたキーは再提案しない
+      if (state.hiddenSuggestKeys && state.hiddenSuggestKeys[key]) return false;
+      // 既存提案 / 事例と重複なら追加しない
+      if (isSuggestionDuplicate(kind, conditionLabel, siteNos)) return false;
+      // 旧 suggestedSets シグネチャ (同条件+同現場No列) も尊重
+      const sig = kind + '|' + conditionLabel + '|' + siteNos.join(',');
+      if (state.suggestedSets[sig]) return false;
+      // 互換: 既存 category 用の旧シグネチャ (kindなし)
+      if (kind === 'category') {
+        const legacySig = conditionLabel + '|' + siteNos.join(',');
+        if (state.suggestedSets[legacySig]) return false;
+        state.suggestedSets[legacySig] = true;
+      }
+      const sg = {
+        id: uid(),
+        kind,
+        key,
+        conditionLabel,
+        category: conditionLabel,   // 旧コード互換 (cases 作成時に参照される)
+        siteNos,
+        photoRefs,
+        title,
+        memo: '',
+        createdAt: Date.now()
+      };
+      state.suggestions.unshift(sg);
+      state.suggestedSets[sig] = true;
+      newestList.push(sg);
+      created++;
+      return true;
+    };
+
+    // ----------------------------------------------------------------------
+    // (1) 既存: カテゴリ単独で 5 現場たまったら提案
+    // ----------------------------------------------------------------------
+    for (const cat of AUTO_SUGGEST_CATEGORIES) {
+      const sitesWith = state.sites
+        .filter(s => s.photos.some(p => p.category === cat))
+        .sort((a,b) => a.no - b.no);
+      if (sitesWith.length < SUGG_THRESHOLD) continue;
+
+      // 5現場ずつグループ化 (古い順)
+      for (let i = 0; i + SUGG_THRESHOLD <= sitesWith.length; i += SUGG_THRESHOLD) {
+        const group = sitesWith.slice(i, i + SUGG_THRESHOLD);
+        const siteNos = group.map(s => s.no);
+        const photoRefs = [];
+        group.forEach(site => {
+          site.photos.forEach(p => {
+            if (p.category === cat) photoRefs.push({ siteNo: site.no, photoId: p.id });
+          });
+        });
+        addSuggestion({
+          kind: 'category',
+          conditionLabel: cat,
+          key: `category:${cat}`,
+          siteNos,
+          photoRefs,
+          title: `No.${formatNoList(siteNos)} ${cat}まとめ`
+        });
+      }
+    }
+
+    // ----------------------------------------------------------------------
+    // (2) 詳細タグ込みの「箇所×タグ」組み合わせで 5 現場たまったら提案
+    //     例: 屋根+y300 / 下屋根+y210 / リビング+ダウンライト など
+    //     ある現場が「同じ写真に category と tag が両方付いている」状態を持つときに
+    //     その現場をカウント対象に含める。
+    // ----------------------------------------------------------------------
+    const comboMap = new Map();   // key: "cat|tag" → { cat, tag, sites: Set<no>, refs: {siteNo→[photoIds]} }
+    state.sites.forEach(site => {
+      const seenForSite = new Set();
+      (site.photos || []).forEach(p => {
+        if (!p.category) return;
+        const tags = Array.isArray(p.tags) ? p.tags : [];
+        tags.forEach(tg => {
+          if (!DETAILED_TAGS.includes(tg)) return;
+          const k = `${p.category}|${tg}`;
+          if (!comboMap.has(k)) {
+            comboMap.set(k, { cat: p.category, tag: tg, sites: new Set(), refs: {} });
+          }
+          const entry = comboMap.get(k);
+          entry.sites.add(site.no);
+          if (!entry.refs[site.no]) entry.refs[site.no] = [];
+          if (!seenForSite.has(k)) {
+            // この現場で 1 つ目の該当写真は確実に representative として追加
+            seenForSite.add(k);
+          }
+          entry.refs[site.no].push(p.id);
+        });
+      });
+    });
+    comboMap.forEach((entry, k) => {
+      const sitesArr = [...entry.sites].sort((a,b) => a - b);
+      if (sitesArr.length < SUGG_THRESHOLD) return;
+      // 古い順 5 現場ずつ (集合的)
+      for (let i = 0; i + SUGG_THRESHOLD <= sitesArr.length; i += SUGG_THRESHOLD) {
+        const group = sitesArr.slice(i, i + SUGG_THRESHOLD);
+        const photoRefs = [];
+        group.forEach(no => {
+          (entry.refs[no] || []).forEach(pid => photoRefs.push({ siteNo: no, photoId: pid }));
+        });
+        const condLabel = `${entry.cat}＋${entry.tag}`;
+        addSuggestion({
+          kind: 'cat_tag',
+          conditionLabel: condLabel,
+          key: `cat_tag:${entry.cat}:${entry.tag}`,
+          siteNos: group,
+          photoRefs,
+          title: `No.${formatNoList(group)} ${condLabel}まとめ`
+        });
+      }
+    });
+
+    // ----------------------------------------------------------------------
+    // (3) 同じ地域の現場が 5 現場たまったら提案
+    // ----------------------------------------------------------------------
+    const byRegion = new Map();
+    state.sites.forEach(s => {
+      const r = (s.region || '').trim();
+      if (!r) return;
+      if (!byRegion.has(r)) byRegion.set(r, []);
+      byRegion.get(r).push(s);
+    });
+    byRegion.forEach((sites, region) => {
+      sites.sort((a,b) => a.no - b.no);
+      if (sites.length < SUGG_THRESHOLD) return;
+      for (let i = 0; i + SUGG_THRESHOLD <= sites.length; i += SUGG_THRESHOLD) {
+        const group = sites.slice(i, i + SUGG_THRESHOLD);
+        const siteNos = group.map(s => s.no);
+        const photoRefs = [];
+        group.forEach(s => {
+          pickRepresentativePhotoRefs(s, 3).forEach(r => photoRefs.push(r));
+        });
+        addSuggestion({
+          kind: 'region',
+          conditionLabel: region,
+          key: `region:${region}`,
+          siteNos,
+          photoRefs,
+          title: `${region} 地域別まとめ (No.${formatNoList(siteNos)})`
+        });
+      }
+    });
+
+    // ----------------------------------------------------------------------
+    // (4) 同じ工務店の現場が 5 現場たまったら提案
+    // ----------------------------------------------------------------------
+    const byBuilder = new Map();
+    state.sites.forEach(s => {
+      const b = (s.builder || '').trim();
+      if (!b) return;
+      if (!byBuilder.has(b)) byBuilder.set(b, []);
+      byBuilder.get(b).push(s);
+    });
+    byBuilder.forEach((sites, builder) => {
+      sites.sort((a,b) => a.no - b.no);
+      if (sites.length < SUGG_THRESHOLD) return;
+      for (let i = 0; i + SUGG_THRESHOLD <= sites.length; i += SUGG_THRESHOLD) {
+        const group = sites.slice(i, i + SUGG_THRESHOLD);
+        const siteNos = group.map(s => s.no);
+        const photoRefs = [];
+        group.forEach(s => {
+          pickRepresentativePhotoRefs(s, 3).forEach(r => photoRefs.push(r));
+        });
+        addSuggestion({
+          kind: 'builder',
+          conditionLabel: builder,
+          key: `builder:${builder}`,
+          siteNos,
+          photoRefs,
+          title: `${builder} 工務店別まとめ (No.${formatNoList(siteNos)})`
+        });
+      }
+    });
+
+    if (created) {
+      saveNow();
+      renderSuggestPanel();
+      updateSuggBadge();
+      // 一番新しい提案について確認ダイアログを出す (旧挙動を維持)
+      promptApproveNewest(created);
+    }
+  }
+
+  // 提案を非表示にする (再提案を防止)。
+  // 既存の rejectSuggestion はゴミ箱に移すだけで再提案を防がないため、別関数として実装。
+  function hideSuggestion(suggId) {
+    const idx = state.suggestions.findIndex(s => s.id === suggId);
+    if (idx < 0) return;
+    pushHistory();
+    const sg = state.suggestions[idx];
+    if (sg.key) {
+      state.hiddenSuggestKeys = state.hiddenSuggestKeys || {};
+      state.hiddenSuggestKeys[sg.key] = true;
+    }
+    state.suggestions.splice(idx, 1);
+    saveNow();
+    renderSuggestPanel();
+    updateSuggBadge();
+    toast('提案を非表示にしました (今後は再表示しません)');
+  }
+
+  function promptApproveNewest(createdCount) {
+    const newest = state.suggestions[0];
+    if (!newest) return;
+    showModal({
+      title: '新しいまとめ事例の提案',
+      body: `
+        <p><b>${escapeHtml(newest.title)}</b></p>
+        <p style="font-size:13px;color:#86868b">${createdCount}件の新しい提案を作成しました。<br>このまとめを施工事例として保存しますか？</p>
+      `,
+      buttons: [
+        { label: 'いいえ (提案ボックスで後で確認)', class: '', onClick: closeModal },
+        { label: 'はい (保存)', class: 'btn-primary', onClick: () => {
+          approveSuggestion(newest.id);
+          closeModal();
+        }}
+      ]
+    });
+  }
+
+  async function approveSuggestion(suggId) {
+    const idx = state.suggestions.findIndex(s => s.id === suggId);
+    if (idx < 0) return;
+    const sg = state.suggestions[idx];
+    pushHistory();
+    // 写真本体は IDB に独立コピー (元の現場が削除されても事例は残るように)
+    const photos = [];
+    for (const ref of sg.photoRefs) {
+      const site = state.sites.find(s => s.no === ref.siteNo);
+      if (!site) continue;
+      const p = site.photos.find(x => x.id === ref.photoId);
+      if (!p) continue;
+      try {
+        const blob = await idbGet(ref.photoId);
+        if (!blob) continue;
+        const newId = uid();
+        await idbPut(newId, blob);
+        photos.push({ id: newId, fromSiteNo: ref.siteNo, tags: [] });
+      } catch (e) { console.error('approve copy', e); }
+    }
+    const c = {
+      no: state.nextCaseNo++,
+      kind: sg.kind || 'category',           // 提案種別を引き継ぐ (cases 一覧での表示用)
+      conditionLabel: sg.conditionLabel || sg.category || '',
+      category: sg.category,
+      title: sg.title,
+      memo: sg.memo || '',
+      tags: [],
+      siteNos: [...sg.siteNos],
+      photos,
+      createdAt: Date.now(),
+      updatedAt: Date.now()
+    };
+    state.cases.push(c);
+    state.suggestions.splice(idx, 1);
+    saveNow();
+    renderSuggestPanel();
+    renderCasesPanel();
+    updateSuggBadge();
+    toast(`施工事例 No.${c.no} として保存しました`);
+  }
+
+  function rejectSuggestion(suggId) {
+    const idx = state.suggestions.findIndex(s => s.id === suggId);
+    if (idx < 0) return;
+    pushHistory();
+    const sg = state.suggestions.splice(idx, 1)[0];
+    moveToTrash('suggestion', `提案: ${sg.title}`, sg);
+    saveNow();
+    renderSuggestPanel();
+    updateSuggBadge();
+    toast('提案を取り消しました');
+  }
+
+  function editSuggestion(suggId) {
+    const sg = state.suggestions.find(s => s.id === suggId);
+    if (!sg) return;
+    showModal({
+      title: '提案を編集',
+      body: `
+        <label style="font-size:12px;color:#86868b;display:block;margin-bottom:4px">タイトル</label>
+        <input class="modal-input" id="m_title" value="${escapeAttr(sg.title)}">
+        <label style="font-size:12px;color:#86868b;display:block;margin-bottom:4px">メモ</label>
+        <textarea class="modal-input" id="m_memo" placeholder="施工内容・特記事項…">${escapeHtml(sg.memo || '')}</textarea>
+      `,
+      buttons: [
+        { label: 'キャンセル', onClick: closeModal },
+        { label: '保存', class: 'btn-primary', onClick: () => {
+          pushHistory();
+          sg.title = document.getElementById('m_title').value.trim() || sg.title;
+          sg.memo = document.getElementById('m_memo').value;
+          saveNow();
+          renderSuggestPanel();
+          closeModal();
+          toast('提案を更新しました');
+        }}
+      ]
+    });
+  }
+
+  function editCase(caseNo) {
+    const c = state.cases.find(x => x.no === caseNo);
+    if (!c) return;
+    showModal({
+      title: `事例 No.${c.no} を編集`,
+      body: `
+        <label style="font-size:12px;color:#86868b;display:block;margin-bottom:4px">タイトル</label>
+        <input class="modal-input" id="m_title" value="${escapeAttr(c.title)}">
+        <label style="font-size:12px;color:#86868b;display:block;margin-bottom:4px">メモ</label>
+        <textarea class="modal-input" id="m_memo" placeholder="施工内容・特記事項…">${escapeHtml(c.memo || '')}</textarea>
+      `,
+      buttons: [
+        { label: 'キャンセル', onClick: closeModal },
+        { label: '保存', class: 'btn-primary', onClick: () => {
+          pushHistory();
+          c.title = document.getElementById('m_title').value.trim() || c.title;
+          c.memo = document.getElementById('m_memo').value;
+          c.updatedAt = Date.now();
+          saveNow();
+          renderCasesPanel();
+          closeModal();
+          toast('事例を保存しました');
+        }}
+      ]
+    });
+  }
+
+  function deleteCase(caseNo) {
+    const idx = state.cases.findIndex(c => c.no === caseNo);
+    if (idx < 0) return;
+    const c = state.cases[idx];
+    showModal({
+      title: '事例を削除しますか？',
+      body: `<p>「${escapeHtml(c.title)}」をゴミ箱へ移動します。3日以内なら復元できます。</p>`,
+      buttons: [
+        { label: 'キャンセル', onClick: closeModal },
+        { label: '削除', class: 'btn-danger', onClick: () => {
+          pushHistory();
+          state.cases.splice(idx, 1);
+          moveToTrash('case', `事例 No.${c.no} ${c.title}`, c);
+          saveNow();
+          renderCasesPanel();
+          closeModal();
+          toast('事例を削除しました');
+        }}
+      ]
+    });
+  }
+
+  // ========================================================================
+  // 復元 (1日前)
+  // ========================================================================
+  function restoreYesterday() {
+    let snap = null;
+    try {
+      const raw = localStorage.getItem(SNAPSHOT_KEY);
+      if (raw) snap = JSON.parse(raw);
+    } catch (e) {}
+    if (!snap || !snap.state) {
+      toast('復元できるスナップショットがありません');
+      return;
+    }
+    const elapsedH = Math.round((Date.now() - snap.savedAt) / (60*60*1000));
+    showModal({
+      title: '1日前の状態に戻しますか？',
+      body: `<p>${elapsedH}時間前のスナップショットがあります。現在の状態は履歴に保存され、戻るボタンで戻せます。</p>`,
+      buttons: [
+        { label: 'キャンセル', onClick: closeModal },
+        { label: '復元する', class: 'btn-primary', onClick: () => {
+          pushHistory();
+          state = { ...createEmpty(), ...snap.state };
+          pruneTrash();
+          saveNow();
+          renderAll();
+          closeModal();
+          toast('1日前の状態に復元しました');
+        }}
+      ]
+    });
+  }
+
+  // ========================================================================
+  // 共有
+  // ========================================================================
+
+  // 表示順 (CATEGORIESの順 × photos配列の順) で写真IDを返す
+  function getOrderedSitePhotoIds(site) {
+    if (!site || !site.photos) return [];
+    const ids = [];
+    CATEGORIES.forEach(cat => {
+      site.photos.filter(p => p.category === cat).forEach(p => ids.push(p.id));
+    });
+    return ids;
+  }
+  function getOrderedCasePhotoIds(c) {
+    if (!c || !c.photos) return [];
+    return c.photos.filter(isShareIncluded).map(p => p.id).filter(Boolean);
+  }
+  function getOrderedSuggPhotoIds(sg) {
+    if (!sg || !sg.photoRefs) return [];
+    // 提案は元現場の写真を参照しているため、元側の shareInclude を見る
+    return sg.photoRefs.filter(r => {
+      const site = state.sites.find(s => s.no === r.siteNo);
+      if (!site) return true;   // 元現場が無い場合は除外しない (古い参照を保持)
+      const ph = site.photos.find(x => x.id === r.photoId);
+      return isShareIncluded(ph);
+    }).map(r => r.photoId).filter(Boolean);
+  }
+
+  // --- 現場共有用: 登録順(撮影順)で写真を並べ、写真ごとのテキストを生成 ---
+
+  // 共有テキストに「位置」として使わないタグ (厚み・規格コード)
+  const SHARE_EXCLUDED_TAGS = ['y210','y240','y300','t200','t300'];
+  const CELLULOSE_SUFFIX = 'セルロースファイバー施工事例';
+
+  // 現場の写真を登録順(撮影順)で並べて返す
+  function getSitePhotosInCaptureOrder(site) {
+    if (!site || !site.photos) return [];
+    return site.photos
+      .map((p, idx) => ({ p, idx }))
+      .sort((a, b) => {
+        const ao = (typeof a.p.captureOrder === 'number') ? a.p.captureOrder : Infinity;
+        const bo = (typeof b.p.captureOrder === 'number') ? b.p.captureOrder : Infinity;
+        if (ao !== bo) return ao - bo;
+        const at = a.p.addedAt || 0, bt = b.p.addedAt || 0;
+        if (at !== bt) return at - bt;
+        return a.idx - b.idx;   // 完全に同じなら配列順を維持
+      })
+      .map(x => x.p);
+  }
+
+  // 写真の「位置」ラベルを決める
+  // 優先: 除外タグ以外の最初のタグ → 分類(その他以外) → 「施工写真」
+  function getPhotoPositionLabel(photo) {
+    const tags = Array.isArray(photo.tags) ? photo.tags : [];
+    const posTag = tags.find(t => !SHARE_EXCLUDED_TAGS.includes(t));
+    if (posTag) return posTag;
+    if (photo.category && photo.category !== 'その他') return photo.category;
+    return '施工写真';
+  }
+  // 「位置|セルロースファイバー施工事例」のテキストを返す
+  function buildPhotoShareText(photo) {
+    return `${getPhotoPositionLabel(photo)}|${CELLULOSE_SUFFIX}`;
+  }
+
+  // 値に単位を付ける ("105"→"105mm" / "105mm"→"105mm" / 空→"")
+  function withUnit(val, unit) {
+    const s = String(val == null ? '' : val).trim();
+    if (!s) return '';
+    return s.endsWith(unit) ? s : s + unit;
+  }
+
+  // mm単位の数値文字列から末尾の "mm" を取り除き、数字だけにする
+  function stripMm(v) {
+    const s = String(v == null ? '' : v).trim();
+    return s.replace(/mm$/i, '').trim();
+  }
+
+  // 【施工情報】テキストを現場データ + 写真タグから自動生成
+  function buildConstructionInfo(site) {
+    // ----------------------------------------------------------------------
+    // 写真タグの集計ルール
+    // ----------------------------------------------------------------------
+    // ・写真が「下屋根タグ付き」(category=='下屋根' または tags に '下屋根') の場合、
+    //   その写真の y### / t### 厚みタグは「下屋根の厚み」として扱う。
+    //   複数の下屋根写真がそれぞれ別の厚みタグを持つ場合、それぞれの厚みを
+    //   重複なくリスト化し、すべての値を 1 行ずつ表示する。
+    // ・下屋根タグが無い写真の y### → 屋根の厚み (登録順で最後を採用)
+    // ・下屋根タグが無い写真の t### → 天井の厚み (登録順で最後を採用)
+    // ・下屋根タグが付いた写真が 1 枚も無い場合は「下屋根」行を出さない。
+    // ・共有対象 (shareInclude !== false) の写真だけをスキャン対象とする。
+    // ----------------------------------------------------------------------
+    const isLowerRoofPhoto = (p) => {
+      if (!p) return false;
+      if (p.category === '下屋根') return true;
+      const tags = Array.isArray(p.tags) ? p.tags : [];
+      return tags.includes('下屋根');
+    };
+
+    let roofMm = null, ceilingMm = null;
+    let hasLowerRoofIndication = false;
+    const lowerRoofThicknesses = new Set();   // 例: { "210", "240" }
+    const lowerRoofOrder = [];                 // 元の登録順を維持するための補助配列
+
+    getSiteShareablePhotos(site).forEach(p => {
+      const tags = Array.isArray(p.tags) ? p.tags : [];
+      const lower = isLowerRoofPhoto(p);
+      if (lower) hasLowerRoofIndication = true;
+      tags.forEach(t => {
+        const my = /^y(\d+)$/i.exec(t);
+        const mt = /^t(\d+)$/i.exec(t);
+        if (my) {
+          const mm = my[1];
+          if (lower) {
+            if (!lowerRoofThicknesses.has(mm)) {
+              lowerRoofThicknesses.add(mm);
+              lowerRoofOrder.push(mm);
+            }
+          } else {
+            roofMm = mm;   // 下屋根以外の写真の y### は通常屋根
+          }
+        } else if (mt) {
+          const mm = mt[1];
+          if (lower) {
+            if (!lowerRoofThicknesses.has(mm)) {
+              lowerRoofThicknesses.add(mm);
+              lowerRoofOrder.push(mm);
+            }
+          } else {
+            ceilingMm = mm;
+          }
+        }
+      });
+    });
+
+    const lines = ['【施工情報】', ''];
+    // 建物情報 (未入力行は非表示。使用材料・工法は固定で常に表示)
+    if (site.region && site.region.trim()) {
+      lines.push(`地域：${site.region.trim()}`);
+    }
+    if (site.tsubo && String(site.tsubo).trim()) {
+      lines.push(`建物：戸建て（${withUnit(site.tsubo, '坪')}）`);
+    }
+    lines.push('使用材料：デコス セルロースファイバー断熱');
+    lines.push('工法：デコスドライ工法（乾式）');
+
+    // 施工部位 / 厚み
+    // 厚みの選択が無い部位は基本 105mm で表示する (床/壁/屋根)
+    const DEFAULT_MM = '105';
+    const wallMm = (site.thickness && site.thickness.trim())
+      ? stripMm(site.thickness) : DEFAULT_MM;
+    const roofMmOut = roofMm ? stripMm(roofMm) : DEFAULT_MM;
+
+    lines.push('');
+    lines.push('施工部位 / 厚み');
+    lines.push(`・床：${DEFAULT_MM}mm`);
+    lines.push(`・壁：${wallMm}mm`);
+    if (ceilingMm) lines.push(`・天井：${stripMm(ceilingMm)}mm`);
+    lines.push(`・屋根：${roofMmOut}mm`);
+
+    // 下屋根: 下屋根タグが付いた写真が無ければ非表示。
+    // ある場合のみ厚みを出力 (厚みタグ無ければ site.lowerRoofThickness → 105mm の順)。
+    if (hasLowerRoofIndication) {
+      if (lowerRoofOrder.length > 0) {
+        // タグから集めた厚み (重複除去・元の登録順) を 1 行ずつ表示
+        lowerRoofOrder.forEach(mm => {
+          lines.push(`・下屋根：${stripMm(mm)}mm`);
+        });
+      } else if (site.lowerRoofThickness && site.lowerRoofThickness.trim()) {
+        // 厚みタグが無いが、現場カードに入力がある場合はそれを使用
+        lines.push(`・下屋根：${stripMm(site.lowerRoofThickness)}mm`);
+      } else {
+        // 厚み情報が全く無い場合は 105mm デフォルト
+        lines.push(`・下屋根：${DEFAULT_MM}mm`);
+      }
+    }
+
+    return lines.join('\n');
+  }
+
+  // ---- 共有用ヘルパー (LINE / メール / PDF / コピー) -------------------------
+  function copyTextToClipboard(text, okMsg = 'コピーしました', failMsg = 'コピーに失敗しました') {
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(text).then(() => toast(okMsg)).catch(() => toast(failMsg));
+    } else {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed'; ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select(); document.execCommand('copy');
+        document.body.removeChild(ta);
+        toast(okMsg);
+      } catch (e) { toast(failMsg); }
+    }
+  }
+  // LINE 共有 (テキストのみ。LINEアプリ / LINE Web で共有先選択画面が開く)
+  function shareViaLINE(text) {
+    if (!text) { toast('共有するテキストがありません'); return; }
+    const url = `https://line.me/R/msg/text/?${encodeURIComponent(text)}`;
+    window.open(url, '_blank', 'noopener,noreferrer');
+  }
+  // ---- メール共有用ヘルパー ------------------------------------------------
+  // UTF-8 文字列を base64 にエンコード (日本語対応)
+  function utf8ToBase64(s) {
+    try {
+      return btoa(unescape(encodeURIComponent(String(s || ''))));
+    } catch (e) { return ''; }
+  }
+  // Blob を base64 文字列に変換 (data URL の prefix は除去)
+  function blobToBase64(blob) {
+    return new Promise((resolve, reject) => {
+      const fr = new FileReader();
+      fr.onload = () => {
+        const s = fr.result || '';
+        const idx = String(s).indexOf('base64,');
+        resolve(idx > 0 ? s.slice(idx + 7) : '');
+      };
+      fr.onerror = () => reject(fr.error);
+      fr.readAsDataURL(blob);
+    });
+  }
+  // 写真群を File 配列にロード (Web Share API 用)
+  async function loadPhotosAsFiles(photos) {
+    const files = [];
+    for (let i = 0; i < photos.length; i++) {
+      const p = photos[i];
+      try {
+        const blob = await idbGet(p.id);
+        if (!blob) continue;
+        const num = String(i + 1).padStart(3, '0');
+        const mime = blob.type || 'image/jpeg';
+        const extMap = { 'image/jpeg':'jpg', 'image/jpg':'jpg', 'image/png':'png', 'image/heic':'heic', 'image/heif':'heif', 'image/webp':'webp', 'image/gif':'gif' };
+        const ext = extMap[mime.toLowerCase()] || 'jpg';
+        files.push(new File([blob], `${num}.${ext}`, { type: mime }));
+      } catch (e) { /* skip */ }
+    }
+    return files;
+  }
+  // .eml (MIME multipart) ファイルを生成してダウンロード。
+  // 開くと Mail.app / Outlook / Thunderbird などで本文+添付付きで開かれる。
+  async function downloadEmlWithAttachments(text, subject, photos) {
+    const boundary = `==boundary_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+    const encSubject = '=?UTF-8?B?' + utf8ToBase64(subject || '現場写真') + '?=';
+    const lines = [];
+    lines.push(`Subject: ${encSubject}`);
+    lines.push('MIME-Version: 1.0');
+    lines.push(`Content-Type: multipart/mixed; boundary="${boundary}"`);
+    lines.push('');
+    lines.push('This is a multipart message in MIME format.');
+    lines.push('');
+    // テキスト本文 (base64 で安全に格納)
+    lines.push(`--${boundary}`);
+    lines.push('Content-Type: text/plain; charset=UTF-8');
+    lines.push('Content-Transfer-Encoding: base64');
+    lines.push('');
+    const bodyB64 = utf8ToBase64(text || '');
+    lines.push((bodyB64.match(/.{1,76}/g) || []).join('\r\n'));
+    lines.push('');
+    // 添付画像
+    for (let i = 0; i < photos.length; i++) {
+      const p = photos[i];
+      try {
+        const blob = await idbGet(p.id);
+        if (!blob) continue;
+        const num = String(i + 1).padStart(3, '0');
+        const mime = blob.type || 'image/jpeg';
+        const extMap = { 'image/jpeg':'jpg', 'image/jpg':'jpg', 'image/png':'png', 'image/heic':'heic', 'image/heif':'heif', 'image/webp':'webp', 'image/gif':'gif' };
+        const ext = extMap[mime.toLowerCase()] || 'jpg';
+        const filename = `${num}.${ext}`;
+        const b64 = await blobToBase64(blob);
+        lines.push(`--${boundary}`);
+        lines.push(`Content-Type: ${mime}; name="${filename}"`);
+        lines.push('Content-Transfer-Encoding: base64');
+        lines.push(`Content-Disposition: attachment; filename="${filename}"`);
+        lines.push('');
+        lines.push((b64.match(/.{1,76}/g) || []).join('\r\n'));
+        lines.push('');
+      } catch (e) { /* skip this photo */ }
+    }
+    lines.push(`--${boundary}--`);
+    const eml = lines.join('\r\n');
+    const blob = new Blob([eml], { type: 'message/rfc822' });
+    const url = URL.createObjectURL(blob);
+    const safeName = (subject || '現場写真').replace(/[\\/:*?"<>|]/g, '_').slice(0, 60) || '現場写真';
+    const a = document.createElement('a');
+    a.href = url; a.download = `${safeName}.eml`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  }
+
+  // メール共有: 写真も同時に送る (3段階フォールバック)
+  //  1) Web Share API (files対応) — モバイルで「メール」を選ぶと写真と本文がそのまま添付される
+  //  2) .eml ダウンロード — デスクトップ向け。開くと Mail.app/Outlook で本文+添付がセットで表示される
+  //  3) mailto: — 上記が両方とも使えない場合のテキストのみのフォールバック
+  async function shareViaEmail(text, subject, photos) {
+    if (!text && (!photos || !photos.length)) {
+      toast('共有する内容がありません'); return;
+    }
+    subject = subject || '現場写真';
+    const hasPhotos = Array.isArray(photos) && photos.length > 0;
+
+    // 1) Web Share API: モバイル(iOS/Android) でメール送信先を選択可能
+    if (hasPhotos) {
+      try {
+        toast(`${photos.length}枚を準備中…`);
+        const files = await loadPhotosAsFiles(photos);
+        if (files.length && navigator.canShare && navigator.canShare({ files })) {
+          try {
+            await navigator.share({ title: subject, text: text || '', files });
+            return;
+          } catch (e) {
+            if (e.name === 'AbortError') return;   // ユーザーがキャンセル
+            // 他のエラー → EML フォールバックへ
+            console.warn('navigator.share failed, falling back to .eml', e);
+          }
+        }
+      } catch (e) { console.warn('loadPhotosAsFiles failed', e); }
+    }
+
+    // 2) .eml ダウンロード (デスクトップ向け)
+    if (hasPhotos) {
+      try {
+        toast(`メール (.eml) を準備中… ${photos.length}枚を添付`);
+        await downloadEmlWithAttachments(text, subject, photos);
+        toast('メールファイル (.eml) をダウンロードしました。開くと写真と本文が読み込まれます');
+        return;
+      } catch (e) {
+        console.error('eml generation failed', e);
+        toast('添付付きメールの生成に失敗。テキストのみで開きます');
+        // fall through to mailto
+      }
+    }
+
+    // 3) mailto: テキストのみ
+    const url = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text || '')}`;
+    window.location.href = url;
+  }
+  // PDF出力: 写真 + 共有文を整形した HTML を新規タブで開き、印刷ダイアログを呼ぶ
+  // (ユーザーは「PDFとして保存」を選択可能)
+  async function exportSitePDF(site, fullText, photos) {
+    const w = window.open('', '_blank');
+    if (!w) { toast('ポップアップがブロックされました。許可してください'); return; }
+    toast('PDFを準備中…');
+    // 写真を data URL に変換 (新規ウィンドウから blob URL は参照できないため)
+    const dataUrls = [];
+    for (const p of photos) {
+      try {
+        const blob = await idbGet(p.id);
+        if (!blob) { dataUrls.push(null); continue; }
+        const dataUrl = await new Promise(resolve => {
+          const fr = new FileReader();
+          fr.onload = () => resolve(fr.result);
+          fr.onerror = () => resolve(null);
+          fr.readAsDataURL(blob);
+        });
+        dataUrls.push(dataUrl);
+      } catch (e) { dataUrls.push(null); }
+    }
+    const title = `現場 No.${site.no} ${site.name || ''}`.trim();
+    const html = `<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${escapeHtml(title)}</title>
+<style>
+  body { font-family: -apple-system, "Hiragino Sans", "Helvetica Neue", sans-serif; margin: 24px; color: #1d1d1f; line-height: 1.55; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  h1 { font-size: 18px; margin: 0 0 12px; padding-bottom: 8px; border-bottom: 1px solid #d2d2d7; }
+  pre.body { white-space: pre-wrap; word-break: break-word; background: #f5f5f7; padding: 14px 16px; border-radius: 8px; font-family: inherit; font-size: 13px; margin: 0 0 20px; }
+  .photos { display: grid; grid-template-columns: 1fr; gap: 14px; }
+  .photo { page-break-inside: avoid; break-inside: avoid; }
+  .photo img { display: block; max-width: 100%; height: auto; border-radius: 4px; border: 1px solid #e5e5ea; }
+  .photo .cap { font-size: 12px; color: #555; margin-top: 4px; }
+  @media print { body { margin: 12mm; } pre.body { background: #f5f5f7 !important; } }
+</style></head>
+<body>
+  <h1>${escapeHtml(title)}</h1>
+  <pre class="body">${escapeHtml(fullText)}</pre>
+  <div class="photos">
+    ${photos.map((p, i) => dataUrls[i] ? `
+      <div class="photo">
+        <img src="${dataUrls[i]}" alt="">
+        <div class="cap">${i + 1}. ${escapeHtml(getPhotoPositionLabel(p))}</div>
+      </div>` : '').join('')}
+  </div>
+  <script>window.addEventListener('load', function(){ setTimeout(function(){ window.print(); }, 500); });<\/script>
+</body></html>`;
+    w.document.open();
+    w.document.write(html);
+    w.document.close();
+  }
+
+  // 現場の全写真を確認・編集してから順番通りに共有するモーダル
+  // 共有前確認画面: 共有文(提携文)をプレビュー & タップで編集 → LINE/PDF/メール/写真共有
+  function openSitePhotoShareModal(site) {
+    // shareTextOverride フィールドが無い旧データへの保険
+    if (!('shareTextOverride' in site)) site.shareTextOverride = null;
+
+    const allPhotos = getSitePhotosInCaptureOrder(site);
+    const photos = allPhotos.filter(isShareIncluded);
+    const excludedCount = allPhotos.length - photos.length;
+    if (!photos.length) {
+      if (excludedCount > 0) {
+        toast(`共有対象の写真がありません (${excludedCount}枚が「共有しない」です)`);
+      } else {
+        toast('共有する写真がありません');
+      }
+      return;
+    }
+
+    // 自動生成された共有文 (写真ブロック + 【施工情報】)
+    const buildAutoText = () => {
+      const photoBlock = photos
+        .map((p, i) => `${i + 1}\n${buildPhotoShareText(p)}`)
+        .join('\n\n');
+      return photoBlock + '\n\n' + buildConstructionInfo(site);
+    };
+
+    // 編集中の共有文: override があればそれを採用、無ければ自動生成
+    let currentText = (typeof site.shareTextOverride === 'string' && site.shareTextOverride.length > 0)
+      ? site.shareTextOverride
+      : buildAutoText();
+    let isEdited = (typeof site.shareTextOverride === 'string' && site.shareTextOverride.length > 0);
+
+    const siteTitle = `現場 No.${site.no} ${site.name || ''}`.trim();
+    const excludedNote = excludedCount > 0
+      ? `<div style="background:#fff8e1;border-radius:6px;padding:6px 10px;margin:0 0 10px;font-size:12px;color:#8a6d3b">⚠ ${excludedCount}枚を「共有しない」として除外しています</div>`
+      : '';
+
+    // 編集中の内容を site に保存 (空文字なら override をクリア)
+    const persistEdit = () => {
+      const auto = buildAutoText();
+      if (!currentText || currentText === auto) {
+        if (site.shareTextOverride !== null) {
+          site.shareTextOverride = null;
+          site.updatedAt = Date.now();
+          saveNow();
+        }
+        isEdited = false;
+      } else {
+        if (site.shareTextOverride !== currentText) {
+          site.shareTextOverride = currentText;
+          site.updatedAt = Date.now();
+          saveNow();
+        }
+        isEdited = true;
+      }
+    };
+
+    showModal({
+      title: `共有 — ${siteTitle}`,
+      body: `
+        <p style="font-size:12px;color:#86868b;margin:0 0 8px">
+          共有する前に共有文を確認・編集できます。テキスト部分をタップすると編集できます。編集内容は自動保存されます。
+        </p>
+        ${excludedNote}
+        <div style="font-size:12px;color:#86868b;margin:8px 0 4px">
+          📷 共有する写真 (登録順 ${photos.length}枚)
+        </div>
+        <div id="m_thumbs" style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:14px;max-height:96px;overflow-y:auto;-webkit-overflow-scrolling:touch"></div>
+        <div style="font-size:12px;color:#86868b;margin:6px 0 4px;display:flex;justify-content:space-between;align-items:center;gap:8px">
+          <span>📝 共有文 (タップで編集) <span id="m_overrideTag" style="color:#0071e3;margin-left:6px;font-weight:600"></span></span>
+          <button type="button" id="m_resetBtn"
+            style="background:transparent;border:none;color:#0071e3;font-size:12px;cursor:pointer;padding:4px 0">🔄 自動生成に戻す</button>
+        </div>
+        <textarea class="modal-input" id="m_full"
+          style="min-height:280px;font-size:13px;line-height:1.55;font-family:inherit;white-space:pre-wrap">${escapeHtml(currentText)}</textarea>
+      `,
+      buttons: [
+        { label: '閉じる', onClick: () => { persistEdit(); closeModal(); } },
+        { label: '📋 コピー', onClick: () => { persistEdit(); copyTextToClipboard(currentText, '全テキストをコピーしました'); } },
+        { label: '📧 メール (写真付き)', onClick: async () => { persistEdit(); await shareViaEmail(currentText, siteTitle, photos); } },
+        { label: '💚 LINE', onClick: () => { persistEdit(); shareViaLINE(currentText); } },
+        { label: '📄 PDF', onClick: async () => { persistEdit(); await exportSitePDF(site, currentText, photos); } },
+        { label: '📸 写真+テキスト共有', class: 'btn-primary', onClick: async () => {
+          persistEdit();
+          const ids = photos.map(p => p.id);
+          closeModal();
+          await sharePhotosInOrder(ids, siteTitle, currentText);
+        }}
+      ],
+      onShow: () => {
+        // サムネ列 (順序確認用)
+        const thumbs = document.getElementById('m_thumbs');
+        photos.forEach((p, i) => {
+          const t = document.createElement('div');
+          t.style.cssText = 'position:relative;width:54px;height:54px;border-radius:5px;overflow:hidden;background:#f2f2f4;flex-shrink:0';
+          t.innerHTML = `
+            <img data-pid="${p.id}" style="width:100%;height:100%;object-fit:cover" alt="">
+            <div style="position:absolute;top:0;left:0;background:rgba(0,0,0,.7);color:#fff;font-size:10px;padding:1px 4px;border-bottom-right-radius:4px;font-weight:600">${i + 1}</div>
+          `;
+          thumbs.appendChild(t);
+        });
+        hydratePhotos(thumbs);
+
+        // 編集タグ表示
+        const updateOverrideTag = () => {
+          const tag = document.getElementById('m_overrideTag');
+          if (tag) tag.textContent = isEdited ? '(編集済み・保存されます)' : '';
+        };
+        updateOverrideTag();
+
+        // テキストエリア: 入力で currentText を更新
+        const ta = document.getElementById('m_full');
+        ta.addEventListener('input', () => {
+          currentText = ta.value;
+          const auto = buildAutoText();
+          isEdited = (currentText !== auto);
+          updateOverrideTag();
+        });
+
+        // リセットボタン: 自動生成に戻す
+        document.getElementById('m_resetBtn').onclick = () => {
+          if (isEdited && !confirm('編集した内容を破棄して、自動生成文に戻しますか？')) return;
+          currentText = buildAutoText();
+          ta.value = currentText;
+          isEdited = false;
+          if (site.shareTextOverride !== null) {
+            site.shareTextOverride = null;
+            site.updatedAt = Date.now();
+            saveNow();
+          }
+          updateOverrideTag();
+          toast('自動生成文に戻しました');
+        };
+      }
+    });
+  }
+
+  // 写真を順番通りに共有 (Web Share API Level 2 / iOS 15+ 対応)
+  async function sharePhotosInOrder(photoIds, title, extraText) {
+    if (!photoIds.length) { toast('共有する写真がありません'); return; }
+    toast(`${photoIds.length}枚を準備中…`);
+    const files = [];
+    for (let i = 0; i < photoIds.length; i++) {
+      try {
+        const blob = await idbGet(photoIds[i]);
+        if (!blob) continue;
+        const num = String(i + 1).padStart(3, '0');
+        // 元データの MIME から拡張子を決定 (原画質維持: jpegは.jpg, pngは.pngなど)
+        const mime = blob.type || 'image/jpeg';
+        const extMap = { 'image/jpeg':'jpg', 'image/jpg':'jpg', 'image/png':'png', 'image/heic':'heic', 'image/heif':'heif', 'image/webp':'webp', 'image/gif':'gif' };
+        const ext = extMap[mime.toLowerCase()] || 'jpg';
+        // ファイル名先頭に番号を入れることで、受け取り側でも順番が崩れにくい
+        const file = new File([blob], `${num}.${ext}`, { type: mime });
+        files.push(file);
+      } catch (e) { console.error(e); }
+    }
+    if (!files.length) { toast('写真データが見つかりません'); return; }
+    // 1) ファイル共有 (LINE / メッセージ / メール / 保存 等が選べる)
+    if (navigator.canShare && navigator.canShare({ files })) {
+      try {
+        await navigator.share({ title: title || '現場写真', text: extraText || '', files });
+        return;
+      } catch (e) {
+        if (e.name === 'AbortError') return;  // ユーザーがキャンセル
+        console.error('share failed', e);
+      }
+    }
+    // 2) フォールバック: 連続ダウンロード (PC用)
+    toast('この端末は連続共有に未対応。順番に保存します');
+    for (let i = 0; i < files.length; i++) {
+      const url = URL.createObjectURL(files[i]);
+      const a = document.createElement('a');
+      a.href = url; a.download = files[i].name;
+      document.body.appendChild(a); a.click(); a.remove();
+      await new Promise(r => setTimeout(() => { URL.revokeObjectURL(url); r(); }, 250));
+    }
+  }
+
+  // 現在のタブで「主役のオブジェクト」を取り出す (写真順番共有のときの対象)
+  function getActiveContextForShare() {
+    if (activeTab === 'add' || activeTab === 'sites') {
+      const s = getActiveSite();
+      if (!s) return null;
+      return {
+        title: `現場 No.${s.no} ${s.name || ''}`.trim(),
+        ids: getOrderedSitePhotoIds(s),
+        text: s.memo || ''
+      };
+    }
+    if (activeTab === 'cases') {
+      // 一番新しいNo.を共有対象に
+      const c = [...state.cases].sort((a,b) => b.no - a.no)[0];
+      if (!c) return null;
+      return {
+        title: `No.${c.no} ${c.title}`,
+        ids: getOrderedCasePhotoIds(c),
+        text: c.memo || ''
+      };
+    }
+    if (activeTab === 'suggest') {
+      const sg = state.suggestions[0];
+      if (!sg) return null;
+      return {
+        title: sg.title,
+        ids: getOrderedSuggPhotoIds(sg),
+        text: sg.memo || ''
+      };
+    }
+    return null;
+  }
+
+  function buildShareText() {
+    // 現在のタブに応じて出力を変える
+    let text = '';
+    if (activeTab === 'cases') {
+      text = '【施工事例】\n';
+      state.cases.sort((a,b) => a.no - b.no).forEach(c => {
+        text += `\n■ No.${c.no} ${c.title}\n`;
+        if (c.memo) text += `${c.memo}\n`;
+        text += `(${c.photos.length}枚 / 現場No.${formatNoList(c.siteNos)})\n`;
+      });
+    } else if (activeTab === 'sites') {
+      text = '【現場一覧】\n';
+      state.sites.sort((a,b) => a.no - b.no).forEach(s => {
+        text += `No.${s.no} ${s.name} (${s.photos.length}枚)\n`;
+      });
+    } else if (activeTab === 'suggest') {
+      text = '【提案中のまとめ】\n';
+      state.suggestions.forEach(s => {
+        text += `■ ${s.title} (${s.photoRefs.length}枚)\n`;
+      });
+    } else {
+      // add panel: 現場の概要
+      const s = getActiveSite();
+      if (s) {
+        text = `【現場 No.${s.no} ${s.name}】\n`;
+        const byCat = {};
+        s.photos.forEach(p => {
+          const key = p.category || '未分類';
+          byCat[key] = (byCat[key]||0)+1;
+        });
+        Object.keys(byCat).forEach(c => {
+          text += `${c}: ${byCat[c]}枚\n`;
+        });
+      } else {
+        text = '現場写真管理';
+      }
+    }
+    return text.trim();
+  }
+
+  function openShareMenu() {
+    const text = buildShareText();
+    const ctx = getActiveContextForShare();
+    const photoCnt = ctx ? ctx.ids.length : 0;
+    const ctxLabel = ctx ? escapeHtml(ctx.title) : '';
+    showModal({
+      title: '共有',
+      body: `
+        ${photoCnt > 0 ? `
+          <div style="background:#eef6ff;border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:13px">
+            <div style="font-weight:600;margin-bottom:4px">📸 ${ctxLabel}</div>
+            <div style="color:#0071e3">写真 ${photoCnt} 枚を表示順のまま送信</div>
+          </div>` : ''}
+        <p style="font-size:13px;color:#86868b">現在のタブの内容を、同じ並び順で共有します。</p>
+        <textarea class="modal-input" id="m_share" style="min-height:120px">${escapeHtml(text)}</textarea>
+      `,
+      buttons: [
+        { label: '閉じる', onClick: closeModal },
+        ...(photoCnt > 0 ? [{ label: `📸 写真を順番通り共有 (${photoCnt}枚)`, class: 'btn-primary', onClick: async () => {
+          closeModal();
+          // 現場の場合は、写真ごとのテキストを確認・編集できるモーダルへ
+          if (activeTab === 'add' || activeTab === 'sites') {
+            const s = getActiveSite();
+            if (s) { openSitePhotoShareModal(s); return; }
+          }
+          await sharePhotosInOrder(ctx.ids, ctx.title, ctx.text);
+        }}] : []),
+        { label: 'テキストをコピー', onClick: () => {
+          const t = document.getElementById('m_share').value;
+          navigator.clipboard?.writeText(t).then(()=>toast('コピーしました'));
+        }},
+        { label: 'メール (本文のみ)', onClick: () => {
+          const t = document.getElementById('m_share').value;
+          location.href = `mailto:?subject=${encodeURIComponent('現場写真')}&body=${encodeURIComponent(t)}`;
+        }},
+        { label: 'LINE (本文のみ)', onClick: () => {
+          const t = document.getElementById('m_share').value;
+          const url = `https://line.me/R/share?text=${encodeURIComponent(t)}`;
+          window.open(url, '_blank');
+        }}
+      ]
+    });
+  }
+
+  // ========================================================================
+  // メニュー (JSON書出/読込)
+  // ========================================================================
+  function openMenu() {
+    showModal({
+      title: 'メニュー',
+      body: `
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <button id="m_export">JSON書き出し</button>
+          <button id="m_import">JSON読み込み</button>
+          <button id="m_clear" class="btn-danger">全データを削除…</button>
+        </div>
+      `,
+      buttons: [{ label: '閉じる', onClick: closeModal }],
+      onShow: () => {
+        document.getElementById('m_export').onclick = () => { exportJSON(); closeModal(); };
+        document.getElementById('m_import').onclick = () => {
+          const f = document.createElement('input');
+          f.type = 'file'; f.accept = 'application/json';
+          f.onchange = () => { if (f.files[0]) importJSON(f.files[0]); closeModal(); };
+          f.click();
+        };
+        document.getElementById('m_clear').onclick = () => {
+          if (confirm('全データを削除します。よろしいですか？(取り消しできません)')) {
+            localStorage.removeItem(STORAGE_KEY);
+            localStorage.removeItem(SNAPSHOT_KEY);
+            state = createEmpty();
+            history = []; future = [];
+            saveNow();
+            renderAll();
+            closeModal();
+            toast('全データを削除しました');
+          }
+        };
+      }
+    });
+  }
+
+  async function exportJSON() {
+    // メタデータ + 写真本体 (dataURL化) を1つの JSON にまとめてバックアップ
+    toast('書き出し準備中…');
+    const photos = {};
+    try {
+      const keys = await idbAllKeys();
+      for (const k of keys) {
+        const blob = await idbGet(k);
+        if (blob) photos[k] = await blobToDataURL(blob);
+      }
+    } catch (e) {
+      console.error(e);
+      toast('写真の収集に失敗しました');
+      return;
+    }
+    const payload = {
+      version: 3,
+      exportedAt: new Date().toISOString(),
+      state,
+      photos    // { photoId: dataURL }
+    };
+    const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
+    const a = document.createElement('a');
+    const d = new Date();
+    const pad = n => String(n).padStart(2,'0');
+    a.download = `現場写真_${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}.json`;
+    a.href = URL.createObjectURL(blob);
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    const mb = (blob.size / 1024 / 1024).toFixed(1);
+    toast(`JSONを書き出しました (${mb}MB)`);
+  }
+
+  function importJSON(file) {
+    const r = new FileReader();
+    r.onload = async () => {
+      try {
+        const data = JSON.parse(r.result);
+        // 互換: 旧形式 (state直)、新形式 ({version, state, photos})
+        let nextState, photoMap = null;
+        if (data && typeof data === 'object' && data.state && data.photos) {
+          nextState = data.state;
+          photoMap = data.photos;
+        } else {
+          nextState = data;
+        }
+        const mode = confirm('OK＝既存に追加 ／ キャンセル＝置き換え');
+        pushHistory();
+        if (!mode) {
+          // 置き換え: IDB の現データを掃除
+          try {
+            const allKeys = await idbAllKeys();
+            for (const k of allKeys) { await idbDelete(k); revokePhotoURL(k); }
+          } catch (e) { console.error(e); }
+          state = { ...createEmpty(), ...nextState };
+        } else {
+          // 追加: 現場/事例の連番を引き直し、ID衝突を回避
+          const offset = (state.nextSiteNo || 1) - 1;
+          (nextState.sites || []).forEach(s => { s.no = (s.no || 1) + offset; });
+          (nextState.cases || []).forEach(c => {
+            c.no = (state.nextCaseNo || 1);
+            state.nextCaseNo = (state.nextCaseNo || 1) + 1;
+          });
+          state.sites = [...(state.sites || []), ...(nextState.sites || [])];
+          state.cases = [...(state.cases || []), ...(nextState.cases || [])];
+          state.pending = [...(state.pending || []), ...(nextState.pending || [])];
+          state.suggestions = [...(state.suggestions || []), ...(nextState.suggestions || [])];
+          state.nextSiteNo = Math.max(state.nextSiteNo || 1, (nextState.nextSiteNo || 1) + offset);
+        }
+        // 写真本体を IDB に流し込む
+        if (photoMap) {
+          for (const [pid, dURL] of Object.entries(photoMap)) {
+            try {
+              await idbPut(pid, dataURLToBlob(dURL));
+            } catch (e) { console.error('idbPut on import', e); }
+          }
+        }
+        // 旧形式 (state内に dataURL) の場合も migration
+        await migrateInlineDataURLs();
+        migratePhotoSchema();   // AI用・メタデータ欄を補完
+        pruneTrash();
+        saveNow();
+        renderAll();
+        toast('JSONを読み込みました');
+      } catch (e) {
+        console.error(e);
+        alert('JSON読込に失敗しました: ' + e.message);
+      }
+    };
+    r.readAsText(file);
+  }
+
+  // ========================================================================
+  // Modal
+  // ========================================================================
+  const modal = document.getElementById('modal');
+  const modalCard = document.getElementById('modalCard');
+  function showModal({ title, body, buttons, onShow }) {
+    modalCard.innerHTML = `
+      <h3>${escapeHtml(title)}</h3>
+      <div>${body}</div>
+      <div class="modal-actions" id="m_actions"></div>
+    `;
+    const actions = document.getElementById('m_actions');
+    (buttons || []).forEach(b => {
+      const btn = document.createElement('button');
+      btn.textContent = b.label;
+      if (b.class) btn.className = b.class;
+      btn.onclick = b.onClick;
+      actions.appendChild(btn);
+    });
+    modal.classList.add('show');
+    if (onShow) onShow();
+  }
+  function closeModal() {
+    modal.classList.remove('show');
+    modalCard.innerHTML = '';
+  }
+  modal.addEventListener('click', e => {
+    if (e.target === modal) closeModal();
+  });
+
+  // ========================================================================
+  // Lightbox
+  // ========================================================================
+  const lightbox = document.getElementById('lightbox');
+  const lightboxImg = document.getElementById('lightboxImg');
+  // 引数: 写真ID (IDB から Blob URL を解決して表示)
+  function openLightbox(photoId) {
+    lightboxImg.src = '';
+    lightbox.classList.add('show');
+    getPhotoURL(photoId).then(url => {
+      if (url && lightbox.classList.contains('show')) lightboxImg.src = url;
+    });
+  }
+  lightbox.addEventListener('click', e => {
+    if (e.target === lightbox || e.target.id === 'lightboxClose') {
+      lightbox.classList.remove('show');
+      lightboxImg.src = '';
+    }
+  });
+
+  // ========================================================================
+  // Rendering
+  // ========================================================================
+  function renderAll() {
+    pruneTrash();
+    ensureActiveSite();
+    renderAddPanel();
+    renderSitesPanel();
+    renderSuggestPanel();
+    renderCasesPanel();
+    renderPartsPanel();
+    renderTrash();
+    updateSuggBadge();
+    updateUndoRedoBtns();
+  }
+
+  // ----- 写真追加パネル -----
+  function renderAddPanel() {
+    // 現場セレクト
+    const sel = document.getElementById('activeSiteSel');
+    sel.innerHTML = '';
+    if (!state.sites.length) {
+      const o = document.createElement('option');
+      o.textContent = '(現場なし — 右の＋で作成)';
+      o.value = '';
+      sel.appendChild(o);
+    } else {
+      state.sites.sort((a,b) => a.no - b.no).forEach(s => {
+        const o = document.createElement('option');
+        o.value = s.no;
+        o.textContent = `No.${s.no} ${s.name || ''}`;
+        if (s.no === state.activeSiteNo) o.selected = true;
+        sel.appendChild(o);
+      });
+    }
+
+    // ペンディング写真
+    const wrap = document.getElementById('pendingPhotos');
+    wrap.innerHTML = '';
+    const addEmpty = document.getElementById('addEmpty');
+    if (!state.pending.length) {
+      addEmpty.style.display = '';
+    } else {
+      addEmpty.style.display = 'none';
+      state.pending.forEach(p => {
+        const t = document.createElement('div');
+        t.className = 'thumb' + (selectedPending.has(p.id) ? ' selected' : '');
+        t.innerHTML = `
+          <img data-pid="${p.id}" loading="lazy" alt="">
+          <div class="checkbox">✓</div>
+          <button class="del" title="削除">×</button>
+        `;
+        t.addEventListener('click', e => {
+          if (e.target.closest('.del')) return;
+          togglePendingSelection(p.id);
+        });
+        t.querySelector('.del').addEventListener('click', e => {
+          e.stopPropagation();
+          deletePendingPhoto(p.id);
+        });
+        wrap.appendChild(t);
+      });
+    }
+
+    // 選択数表示
+    const cnt = selectedPending.size;
+    document.getElementById('selCount').textContent = cnt ? `(${cnt}枚 選択中)` : '';
+    document.getElementById('catBarCount').textContent = cnt;
+    document.getElementById('catBar').classList.toggle('show', cnt > 0);
+    // ヒント: 取り込み済み写真があるとき表示
+    const selHint = document.getElementById('selHint');
+    if (selHint) selHint.style.display = state.pending.length > 0 ? '' : 'none';
+    // cat-bar の選択状態を反映 (詳細・保存ボタンや選択カテゴリのハイライト)
+    if (typeof renderCatBar === 'function') renderCatBar();
+
+    hydratePhotos(document.getElementById('pendingPhotos'));
+  }
+
+  function togglePendingSelection(id) {
+    if (selectedPending.has(id)) selectedPending.delete(id);
+    else selectedPending.add(id);
+    renderAddPanel();
+  }
+
+  // ----- 現場一覧パネル -----
+  function renderSitesPanel() {
+    const wrap = document.getElementById('sitesList');
+    wrap.innerHTML = '';
+    const empty = document.getElementById('sitesEmpty');
+    if (!state.sites.length) {
+      empty.style.display = '';
+      return;
+    }
+    empty.style.display = 'none';
+
+    // 名前のみ・No順で表示
+    const sorted = [...state.sites].sort((a,b) => a.no - b.no);
+    sorted.forEach(site => wrap.appendChild(renderSiteCard(site)));
+    hydratePhotos(wrap);
+  }
+
+  // 折り畳み状態
+  const openSites = new Set();
+  function renderSiteCard(site) {
+    const card = document.createElement('section');
+    card.className = 'site-card' + (openSites.has(site.no) ? ' open' : '');
+    card.dataset.no = site.no;
+
+    const head = document.createElement('div');
+    head.className = 'site-head';
+    head.innerHTML = `
+      <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg>
+      <span class="site-no">No.${site.no}</span>
+      <span class="site-name">${escapeHtml(site.name || '(無題)')}</span>
+      <span class="site-meta">${site.photos.length}枚</span>
+    `;
+    head.addEventListener('click', () => {
+      if (openSites.has(site.no)) openSites.delete(site.no);
+      else openSites.add(site.no);
+      renderSitesPanel();
+    });
+    card.appendChild(head);
+
+    const body = document.createElement('div');
+    body.className = 'site-body';
+
+    // 現場名編集
+    const nameInput = document.createElement('input');
+    nameInput.className = 'name-input';
+    nameInput.placeholder = '現場名を入力';
+    nameInput.value = site.name || '';
+    nameInput.addEventListener('change', () => {
+      renameSite(site.no, nameInput.value.trim() || `現場${site.no}`);
+      renderSitesPanel();
+      renderAddPanel();
+    });
+    body.appendChild(nameInput);
+
+    // 現場メモ
+    const memoLabel = document.createElement('div');
+    memoLabel.style.cssText = 'font-size:12px;color:#86868b;margin:6px 0 4px;font-weight:500';
+    memoLabel.textContent = 'メモ';
+    body.appendChild(memoLabel);
+    const memoArea = document.createElement('textarea');
+    memoArea.className = 'memo';
+    memoArea.placeholder = '施工内容・使用量・気付き等を記入…';
+    memoArea.value = site.memo || '';
+    memoArea.style.cssText = 'width:100%;min-height:70px;padding:8px 10px;border:1px solid #e5e5ea;border-radius:8px;font-family:inherit;font-size:14px;resize:vertical;outline:none;background:#fafafa;margin-bottom:6px';
+    let memoT = null;
+    let memoSnapBefore = null;  // フォーカス時点の値 (一気にundoできるよう)
+    memoArea.addEventListener('focus', () => {
+      memoArea.style.background = '#fff';
+      memoSnapBefore = site.memo || '';
+    });
+    memoArea.addEventListener('input', () => {
+      site.memo = memoArea.value;
+      site.updatedAt = Date.now();
+      // 入力中は描画を再走らせず遅延で保存だけ
+      clearTimeout(memoT);
+      memoT = setTimeout(() => saveNow(), 600);
+    });
+    memoArea.addEventListener('blur', () => {
+      memoArea.style.background = '#fafafa';
+      clearTimeout(memoT);
+      // フォーカスを外したタイミングで1回だけ履歴に記録(編集をまとめて1回のundoに)
+      if (memoSnapBefore !== null && site.memo !== memoSnapBefore) {
+        const cur = site.memo;
+        site.memo = memoSnapBefore;
+        pushHistory();
+        site.memo = cur;
+        saveNow();
+      }
+      memoSnapBefore = null;
+    });
+    body.appendChild(memoArea);
+
+    // 現場属性 (地域・坪数・壁厚・下屋根厚)。施工情報テキストとAI学習に使う。
+    const mkMetaInput = (label, key, placeholder) => {
+      const wrap = document.createElement('div');
+      wrap.style.cssText = 'flex:1;min-width:0';
+      const lab = document.createElement('div');
+      lab.style.cssText = 'font-size:12px;color:#86868b;margin-bottom:4px;font-weight:500';
+      lab.textContent = label;
+      const inp = document.createElement('input');
+      inp.type = 'text';
+      inp.placeholder = placeholder;
+      inp.value = site[key] || '';
+      inp.style.cssText = 'width:100%;padding:8px 10px;border:1px solid #e5e5ea;border-radius:8px;font-family:inherit;font-size:14px;background:#fafafa;outline:none';
+      let snap = null;
+      inp.addEventListener('focus', () => { inp.style.background = '#fff'; snap = site[key] || ''; });
+      inp.addEventListener('input', () => {
+        site[key] = inp.value;
+        site.updatedAt = Date.now();
+        saveSoon();
+      });
+      inp.addEventListener('blur', () => {
+        inp.style.background = '#fafafa';
+        if (snap !== null && site[key] !== snap) {
+          const cur = site[key]; site[key] = snap; pushHistory(); site[key] = cur; saveNow();
+          // 地域 / 工務店 が変わったら自動提案を再評価
+          if (key === 'region' || key === 'builder') {
+            checkAutoSuggest();
+          }
+        }
+        snap = null;
+      });
+      wrap.appendChild(lab);
+      wrap.appendChild(inp);
+      return wrap;
+    };
+    const metaRow1 = document.createElement('div');
+    metaRow1.style.cssText = 'display:flex;gap:6px;margin-bottom:6px';
+    metaRow1.appendChild(mkMetaInput('地域', 'region', '例: 札幌市北区'));
+    metaRow1.appendChild(mkMetaInput('坪数', 'tsubo', '例: 35'));
+    body.appendChild(metaRow1);
+    const metaRow2 = document.createElement('div');
+    metaRow2.style.cssText = 'display:flex;gap:6px;margin-bottom:6px';
+    metaRow2.appendChild(mkMetaInput('壁厚', 'thickness', '例: 105mm'));
+    metaRow2.appendChild(mkMetaInput('下屋根厚', 'lowerRoofThickness', '無ければ空欄'));
+    body.appendChild(metaRow2);
+    const metaRow3 = document.createElement('div');
+    metaRow3.style.cssText = 'display:flex;gap:6px;margin-bottom:6px';
+    metaRow3.appendChild(mkMetaInput('工務店', 'builder', '例: ○○工務店'));
+    body.appendChild(metaRow3);
+
+    // 「ラン一覧」見出し
+    const ranHead = document.createElement('div');
+    ranHead.className = 'ran-head';
+    ranHead.innerHTML = `<h3>ラン一覧 (全カテゴリ)</h3><span style="font-size:11px;color:#86868b">${site.photos.length}枚</span>`;
+    body.appendChild(ranHead);
+
+    // カテゴリ別表示 (現行 CATEGORIES + 旧カテゴリーで残っている写真も表示)
+    // 分類なし(タグだけで保存された写真)は最後に「未分類」セクションとして表示
+    const usedCats = new Set();
+    (site.photos || []).forEach(p => { if (p.category) usedCats.add(p.category); });
+    const renderCats = [...CATEGORIES];
+    usedCats.forEach(c => { if (!renderCats.includes(c)) renderCats.push(c); });
+    // 末尾に未分類セクションを足す (キーは null)
+    renderCats.push(null);
+    renderCats.forEach(cat => {
+      const photos = cat === null
+        ? site.photos.filter(p => !p.category)
+        : site.photos.filter(p => p.category === cat);
+      if (!photos.length) return;
+      const sec = document.createElement('div');
+      sec.className = 'cat-section';
+      const headLabel = cat === null ? '未分類 (タグのみ)' : cat;
+      sec.innerHTML = `
+        <div class="cat-section-head">
+          ${escapeHtml(headLabel)}
+          <span class="count-pill">${photos.length}枚</span>
+        </div>
+        <div class="photos"></div>
+      `;
+      const photosDiv = sec.querySelector('.photos');
+      photos.forEach(p => {
+        const t = document.createElement('div');
+        const shareOn = isShareIncluded(p);
+        t.className = 'thumb' + (shareOn ? '' : ' share-off');
+        const tagCnt = (p.tags && p.tags.length) ? ` <span style="opacity:.75">+${p.tags.length}</span>` : '';
+        // ラベル: 分類があればそれ、無ければ最初のタグ、それも無ければ「未分類」
+        const labelText = p.category
+          ? p.category
+          : ((p.tags && p.tags[0]) ? p.tags[0] : '未分類');
+        const shareLabel = shareOn ? '✓ 共有' : '✕ 除外';
+        const shareTitle = shareOn ? '共有する (タップで除外に切替)' : '共有しない (タップで共有に切替)';
+        t.innerHTML = `
+          <img data-pid="${p.id}" loading="lazy" alt="">
+          <div class="share-toggle${shareOn ? '' : ' off'}" title="${shareTitle}">${shareLabel}</div>
+          <div class="cat-tag" title="${escapeAttr((p.tags||[]).join(', '))}">${escapeHtml(labelText)}${tagCnt}</div>
+          <button class="del" title="削除">×</button>
+        `;
+        t.querySelector('img').addEventListener('click', () => openLightbox(p.id));
+        t.querySelector('.share-toggle').addEventListener('click', e => {
+          e.stopPropagation();
+          toggleSitePhotoShareInclude(site.no, p.id);
+        });
+        t.querySelector('.cat-tag').addEventListener('click', e => {
+          e.stopPropagation();
+          openCatPicker(site.no, p.id);
+        });
+        t.querySelector('.del').addEventListener('click', e => {
+          e.stopPropagation();
+          if (confirm('この写真を削除しますか？(3日以内なら復元可)')) {
+            deleteSitePhoto(site.no, p.id);
+          }
+        });
+        photosDiv.appendChild(t);
+      });
+      body.appendChild(sec);
+    });
+
+    // 操作
+    const acts = document.createElement('div');
+    acts.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;margin-top:14px';
+    acts.innerHTML = `
+      <button data-act="select">この現場で写真追加</button>
+      <button data-act="share-photos" class="btn-primary">📸 写真を順番に共有</button>
+      <button data-act="del" class="btn-danger">この現場を削除</button>
+    `;
+    acts.querySelector('[data-act="select"]').addEventListener('click', () => {
+      state.activeSiteNo = site.no;
+      saveSoon();
+      switchTab('add');
+      toast(`現場 No.${site.no} を選択中`);
+    });
+    acts.querySelector('[data-act="share-photos"]').addEventListener('click', () => {
+      openSitePhotoShareModal(site);
+    });
+    acts.querySelector('[data-act="del"]').addEventListener('click', () => {
+      if (confirm(`現場 No.${site.no} を削除しますか？(3日以内なら復元可)`)) {
+        deleteSite(site.no);
+      }
+    });
+    body.appendChild(acts);
+
+    card.appendChild(body);
+    return card;
+  }
+
+  function openCatPicker(siteNo, photoId) {
+    const site = state.sites.find(s => s.no === siteNo);
+    const p = site?.photos.find(x => x.id === photoId);
+    if (!p) return;
+    ensurePhotoSchema(p);
+    let selectedCat = p.category;
+    let selectedPhase = p.phase || null;
+    const selectedTags = new Set(p.tags || []);
+    const hasPrimary = PRIMARY_TAGS.length > 0;
+    // 既に詳細タグが選ばれている / 基本タグが無い場合は最初から展開
+    const initExpand = !hasPrimary ||
+                       [...selectedTags].some(t => DETAILED_TAGS.includes(t)) ||
+                       [...selectedTags].some(t => !PRIMARY_TAGS.includes(t) && !DETAILED_TAGS.includes(t));
+    // AI候補 (現在は常に空。将来 aiCategory が入れば表示される)
+    const aiHint = p.aiCategory
+      ? `<div style="background:#f2f7ff;border-radius:8px;padding:8px 10px;margin-bottom:10px;font-size:12px">
+           🤖 AI候補: <b>${escapeHtml(p.aiCategory)}</b>
+           ${typeof p.aiConfidence==='number' ? ` (信頼度 ${Math.round(p.aiConfidence*100)}%)` : ''}
+         </div>`
+      : '';
+
+    // 撮影メタ情報
+    const metaBits = [];
+    if (p.capturedAt) metaBits.push('撮影 ' + fmtDate(p.capturedAt));
+    if (p.captureOrder) metaBits.push('取込順 #' + p.captureOrder);
+    const metaInfo = metaBits.length
+      ? `<div style="font-size:11px;color:#86868b;margin-bottom:8px">${escapeHtml(metaBits.join(' ・ '))}</div>`
+      : '';
+
+    showModal({
+      title: '分類とタグ',
+      body: `
+        ${aiHint}
+        ${metaInfo}
+        <div style="font-size:12px;color:#86868b;margin-bottom:6px">分類 (1つ選択)</div>
+        <div class="cat-grid" id="m_catgrid"></div>
+        <div style="font-size:12px;color:#86868b;margin:14px 0 6px">施工フェーズ (任意)</div>
+        <div class="tag-grid" id="m_phasegrid"></div>
+        <div style="font-size:12px;color:#86868b;margin:14px 0 6px">タグ (複数選択可)</div>
+        ${hasPrimary ? `<div class="tag-grid" id="m_taggrid_primary"></div>` : ''}
+        <button type="button" id="m_tag_toggle"
+          style="margin:10px 0 0;background:transparent;border:none;color:#0071e3;font-size:13px;padding:4px 0;cursor:pointer">
+          ${hasPrimary ? '詳細タグ ▼' : 'タグを開く ▼'}
+        </button>
+        <div class="tag-grid" id="m_taggrid_detail" style="margin-top:8px;display:none"></div>
+      `,
+      buttons: [
+        { label: 'キャンセル', onClick: closeModal },
+        { label: '保存', class: 'btn-primary', onClick: () => {
+          reassignSitePhotoCategoryAndTags(siteNo, photoId, selectedCat, [...selectedTags], selectedPhase);
+          closeModal();
+          toast('保存しました');
+        }}
+      ],
+      onShow: () => {
+        // 施工フェーズ
+        const phg = document.getElementById('m_phasegrid');
+        PHASES.forEach(ph => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'tag-btn' + (selectedPhase === ph ? ' active' : '');
+          b.textContent = ph;
+          b.onclick = () => {
+            selectedPhase = (selectedPhase === ph) ? null : ph;
+            phg.querySelectorAll('.tag-btn').forEach(x => x.classList.remove('active'));
+            if (selectedPhase) b.classList.add('active');
+          };
+          phg.appendChild(b);
+        });
+        // カテゴリ
+        const cg = document.getElementById('m_catgrid');
+        CATEGORIES.forEach(c => {
+          const b = document.createElement('button');
+          b.className = 'cat-btn' + (c === selectedCat ? ' primary' : '');
+          b.textContent = c;
+          b.onclick = () => {
+            selectedCat = c;
+            cg.querySelectorAll('.cat-btn').forEach(btn => btn.classList.remove('primary'));
+            b.classList.add('primary');
+          };
+          cg.appendChild(b);
+        });
+        // タグボタン共通factory
+        const makeTagBtn = (t) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'tag-btn' + (selectedTags.has(t) ? ' active' : '');
+          b.textContent = t;
+          b.onclick = () => {
+            if (selectedTags.has(t)) selectedTags.delete(t);
+            else selectedTags.add(t);
+            b.classList.toggle('active');
+          };
+          return b;
+        };
+        // 基本タグ
+        const pg = document.getElementById('m_taggrid_primary');
+        if (pg) PRIMARY_TAGS.forEach(t => pg.appendChild(makeTagBtn(t)));
+        // 詳細タグ (展開可能)
+        const dg = document.getElementById('m_taggrid_detail');
+        DETAILED_TAGS.forEach(t => dg.appendChild(makeTagBtn(t)));
+        // 既存データの後方互換: PRIMARY/DETAILED どちらにも無い既知タグを詳細セクション末尾に表示
+        const knownSet = new Set([...PRIMARY_TAGS, ...DETAILED_TAGS]);
+        const extraTags = [...selectedTags].filter(t => !knownSet.has(t));
+        if (extraTags.length) {
+          const sep = document.createElement('div');
+          sep.style.cssText = 'width:100%;font-size:11px;color:#86868b;margin-top:6px';
+          sep.textContent = '既存タグ';
+          dg.appendChild(sep);
+          extraTags.forEach(t => dg.appendChild(makeTagBtn(t)));
+        }
+        // 展開トグル
+        const tog = document.getElementById('m_tag_toggle');
+        const setExpanded = (open) => {
+          dg.style.display = open ? 'flex' : 'none';
+          if (hasPrimary) tog.textContent = open ? '詳細タグ ▲' : '詳細タグ ▼';
+          else tog.textContent = open ? 'タグを閉じる ▲' : 'タグを開く ▼';
+        };
+        setExpanded(initExpand);
+        tog.onclick = () => setExpanded(dg.style.display === 'none');
+      }
+    });
+  }
+
+  // 取り込み済み (未分類) の写真に対するタグピッカー
+  // photoIds: 単一の photoId か、配列の場合は一括適用
+  function openPendingTagPicker(photoIdOrIds) {
+    const ids = Array.isArray(photoIdOrIds) ? photoIdOrIds : [photoIdOrIds];
+    const targets = ids.map(id => state.pending.find(x => x.id === id)).filter(Boolean);
+    if (!targets.length) return;
+    targets.forEach(p => { if (!Array.isArray(p.tags)) p.tags = []; });
+
+    // 初期状態: すべての対象が共通で持つタグだけを active 扱い (差分があれば未選択扱い)
+    const tagCount = {};
+    targets.forEach(p => (p.tags || []).forEach(t => { tagCount[t] = (tagCount[t]||0) + 1; }));
+    const selectedTags = new Set(
+      Object.entries(tagCount).filter(([_,n]) => n === targets.length).map(([t]) => t)
+    );
+
+    const hasPrimary = PRIMARY_TAGS.length > 0;
+    const knownSet = new Set([...PRIMARY_TAGS, ...DETAILED_TAGS]);
+    const initExpand = !hasPrimary ||
+                       [...selectedTags].some(t => DETAILED_TAGS.includes(t)) ||
+                       [...selectedTags].some(t => !knownSet.has(t));
+    const bulkLabel = targets.length > 1 ? `${targets.length}枚にタグを付ける` : 'タグを付ける';
+
+    showModal({
+      title: bulkLabel,
+      body: `
+        <p style="font-size:12px;color:#86868b;margin:0 0 10px">分類は後で（カテゴリーボタンで）行います。タグだけ先に付けられます。</p>
+        <div style="font-size:12px;color:#86868b;margin-bottom:6px">タグ (複数選択可)</div>
+        ${hasPrimary ? `<div class="tag-grid" id="m_taggrid_primary"></div>` : ''}
+        <button type="button" id="m_tag_toggle"
+          style="margin:10px 0 0;background:transparent;border:none;color:#0071e3;font-size:13px;padding:4px 0;cursor:pointer">
+          ${hasPrimary ? '詳細タグ ▼' : 'タグを開く ▼'}
+        </button>
+        <div class="tag-grid" id="m_taggrid_detail" style="margin-top:8px;display:none"></div>
+      `,
+      buttons: [
+        { label: 'キャンセル', onClick: closeModal },
+        { label: 'クリア', onClick: () => {
+          pushHistory();
+          targets.forEach(p => p.tags = []);
+          saveNow();
+          renderAddPanel();
+          closeModal();
+          toast('タグを外しました');
+        }},
+        { label: '保存', class: 'btn-primary', onClick: () => {
+          pushHistory();
+          const newTags = [...selectedTags];
+          targets.forEach(p => p.tags = [...newTags]);
+          saveNow();
+          renderAddPanel();
+          closeModal();
+          toast(`タグを保存しました${targets.length>1 ? ` (${targets.length}枚)` : ''}`);
+        }}
+      ],
+      onShow: () => {
+        const makeTagBtn = (t) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'tag-btn' + (selectedTags.has(t) ? ' active' : '');
+          b.textContent = t;
+          b.onclick = () => {
+            if (selectedTags.has(t)) selectedTags.delete(t);
+            else selectedTags.add(t);
+            b.classList.toggle('active');
+          };
+          return b;
+        };
+        const pg = document.getElementById('m_taggrid_primary');
+        if (pg) PRIMARY_TAGS.forEach(t => pg.appendChild(makeTagBtn(t)));
+        const dg = document.getElementById('m_taggrid_detail');
+        DETAILED_TAGS.forEach(t => dg.appendChild(makeTagBtn(t)));
+        const extraTags = [...selectedTags].filter(t => !knownSet.has(t));
+        if (extraTags.length) {
+          const sep = document.createElement('div');
+          sep.style.cssText = 'width:100%;font-size:11px;color:#86868b;margin-top:6px';
+          sep.textContent = '既存タグ';
+          dg.appendChild(sep);
+          extraTags.forEach(t => dg.appendChild(makeTagBtn(t)));
+        }
+        const tog = document.getElementById('m_tag_toggle');
+        const setExpanded = (open) => {
+          dg.style.display = open ? 'flex' : 'none';
+          if (hasPrimary) tog.textContent = open ? '詳細タグ ▲' : '詳細タグ ▼';
+          else tog.textContent = open ? 'タグを閉じる ▲' : 'タグを開く ▼';
+        };
+        setExpanded(initExpand);
+        tog.onclick = () => setExpanded(dg.style.display === 'none');
+      }
+    });
+  }
+
+  // ----- 提案ボックス -----
+  function renderSuggestPanel() {
+    const wrap = document.getElementById('suggList');
+    wrap.innerHTML = '';
+    const empty = document.getElementById('suggEmpty');
+    if (!state.suggestions.length) { empty.style.display = ''; return; }
+    empty.style.display = 'none';
+
+    // 提案種別ごとの表示用ラベル
+    const kindLabels = {
+      category: '箇所',
+      cat_tag:  '箇所+詳細タグ',
+      region:   '地域',
+      builder:  '工務店'
+    };
+    // 提案種別ごとの説明文 (作成ボタンの上に表示する案内)
+    const buildHeadline = (sg) => {
+      const cond = sg.conditionLabel || sg.category || '';
+      const cnt = sg.siteNos.length;
+      switch (sg.kind) {
+        case 'region':
+          return `「${cond}」の施工事例が${cnt}現場分集まりました。地域別まとめを作成できます。`;
+        case 'builder':
+          return `「${cond}」の施工事例が${cnt}現場分集まりました。工務店別の傾向まとめを作成できます。`;
+        case 'cat_tag':
+          return `「${cond}」の施工事例が${cnt}現場分集まりました。まとめを作成できます。`;
+        default:
+          return `「${cond}」の施工事例が${cnt}現場分集まりました。まとめを作成できます。`;
+      }
+    };
+
+    state.suggestions.forEach(sg => {
+      const kind = sg.kind || 'category';
+      const kindLabel = kindLabels[kind] || '提案';
+      const cond = sg.conditionLabel || sg.category || '';
+      const card = document.createElement('div');
+      card.className = 'sugg-card';
+      // 現場一覧 (No.+ 名前)
+      const siteListHtml = sg.siteNos.map(no => {
+        const s = state.sites.find(x => x.no === no);
+        const nm = s ? (s.name || '') : '(削除済み)';
+        return `<span style="display:inline-block;background:#f2f2f4;border-radius:10px;padding:2px 8px;margin:2px 4px 2px 0;font-size:11px;color:#1d1d1f">No.${no} ${escapeHtml(nm)}</span>`;
+      }).join('');
+
+      card.innerHTML = `
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:6px">
+          <span style="display:inline-block;background:#e8f0fe;color:#0071e3;font-size:11px;font-weight:600;padding:2px 8px;border-radius:10px">${escapeHtml(kindLabel)}</span>
+          <span style="font-size:11px;color:#86868b">${fmtDate(sg.createdAt)}</span>
+        </div>
+        <h3 class="sugg-title">${escapeHtml(sg.title)}</h3>
+        <div style="font-size:12px;color:#424245;margin-bottom:6px">
+          <div style="margin-bottom:2px"><span style="color:#86868b">条件：</span>${escapeHtml(cond)}</div>
+          <div style="margin-bottom:2px"><span style="color:#86868b">対象件数：</span>${sg.siteNos.length}現場 ・ ${sg.photoRefs.length}枚</div>
+          <div style="margin-top:4px"><span style="color:#86868b">対象現場：</span><br>${siteListHtml}</div>
+        </div>
+        <div style="background:#f5fbff;border-left:3px solid #0071e3;padding:8px 10px;margin-bottom:8px;border-radius:4px;font-size:13px;color:#1d1d1f">
+          ${escapeHtml(buildHeadline(sg))}
+        </div>
+        ${sg.memo ? `<div style="font-size:13px;color:#424245;margin-bottom:8px;white-space:pre-wrap">${escapeHtml(sg.memo)}</div>` : ''}
+        <div class="photos" id="sgph_${sg.id}"></div>
+        <div class="sugg-actions">
+          <button class="btn-primary" data-act="yes">📝 作成</button>
+          <button data-act="hide">🙈 非表示</button>
+          <button data-act="edit">編集</button>
+          <button data-act="share-photos">📸 順番に共有</button>
+        </div>
+      `;
+      wrap.appendChild(card);
+      const ph = card.querySelector(`#sgph_${sg.id}`);
+      sg.photoRefs.slice(0, 12).forEach(ref => {
+        const site = state.sites.find(s => s.no === ref.siteNo);
+        const p = site?.photos.find(x => x.id === ref.photoId);
+        if (!p) return;
+        const t = document.createElement('div');
+        t.className = 'thumb';
+        t.innerHTML = `
+          <img data-pid="${p.id}" loading="lazy" alt="">
+          <div class="cat-tag">No.${ref.siteNo}</div>
+        `;
+        t.querySelector('img').addEventListener('click', () => openLightbox(p.id));
+        ph.appendChild(t);
+      });
+      card.querySelector('[data-act="yes"]').addEventListener('click', () => approveSuggestion(sg.id));
+      card.querySelector('[data-act="hide"]').addEventListener('click', () => {
+        if (confirm('この提案を非表示にしますか？ (今後同じ条件では再提案されません)')) {
+          hideSuggestion(sg.id);
+        }
+      });
+      card.querySelector('[data-act="edit"]').addEventListener('click', () => editSuggestion(sg.id));
+      card.querySelector('[data-act="share-photos"]').addEventListener('click', async () => {
+        await sharePhotosInOrder(getOrderedSuggPhotoIds(sg), sg.title, sg.memo || '');
+      });
+    });
+    hydratePhotos(wrap);
+  }
+
+  function updateSuggBadge() {
+    const b = document.getElementById('suggBadge');
+    if (state.suggestions.length) {
+      b.style.display = '';
+      b.textContent = state.suggestions.length;
+    } else {
+      b.style.display = 'none';
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // 現場メモ検索
+  // -------------------------------------------------------------------------
+  // 検索クエリ (画面状態。永続化はしない)
+  let memoSearchQuery = '';
+
+  // 該当行に <mark> ハイライトを付けるスニペット生成
+  // 該当部分の前後最大100文字を抜き出し、改行は保持。
+  function buildMemoSnippet(memo, q) {
+    if (!memo) return '';
+    const lower = memo.toLowerCase();
+    const ql = q.toLowerCase();
+    const idx = lower.indexOf(ql);
+    if (idx < 0) return escapeHtml(memo);
+    // 該当行を含む±100文字を抽出
+    const start = Math.max(0, idx - 100);
+    const end = Math.min(memo.length, idx + ql.length + 100);
+    let snippet = memo.slice(start, end);
+    const prefix = start > 0 ? '…' : '';
+    const suffix = end < memo.length ? '…' : '';
+    // 大文字小文字を区別せず全マッチをハイライト
+    const safe = escapeHtml(snippet);
+    const safeQ = escapeHtml(q);
+    const re = new RegExp(safeQ.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+    const highlighted = safe.replace(re, m => `<mark>${m}</mark>`);
+    return escapeHtml(prefix) + highlighted + escapeHtml(suffix);
+  }
+
+  // 「現場詳細を開く」: 現場一覧タブに切り替えて該当カードを開く
+  function openSiteDetail(siteNo) {
+    const site = state.sites.find(s => s.no === siteNo);
+    if (!site) { toast('現場が見つかりません'); return; }
+    state.activeSiteNo = siteNo;
+    openSites.add(siteNo);
+    saveSoon();
+    switchTab('sites');
+    renderSitesPanel();
+    // 該当カードまでスクロール
+    setTimeout(() => {
+      const card = document.querySelector(`.site-card[data-no="${siteNo}"]`);
+      if (card && card.scrollIntoView) {
+        card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }, 60);
+  }
+
+  function renderMemoSearchResults() {
+    const results = document.getElementById('memoSearchResults');
+    const clearBtn = document.getElementById('memoSearchClearBtn');
+    if (!results) return;
+    const q = (memoSearchQuery || '').trim();
+    if (!q) {
+      results.style.display = 'none';
+      results.innerHTML = '';
+      if (clearBtn) clearBtn.style.display = 'none';
+      return;
+    }
+    if (clearBtn) clearBtn.style.display = '';
+    results.style.display = '';
+    // 部分一致 (大文字小文字区別なし) で現場メモを検索
+    const ql = q.toLowerCase();
+    const matches = state.sites.filter(s => {
+      const memo = s.memo || '';
+      return memo.toLowerCase().includes(ql);
+    }).sort((a,b) => a.no - b.no);
+
+    if (matches.length === 0) {
+      results.innerHTML = `<div class="memo-result-empty">該当する現場はありません</div>`;
+      return;
+    }
+
+    // 1件以上ヒット
+    const header = `<div style="font-size:11px;color:#86868b;margin:10px 0 4px">該当 ${matches.length} 現場</div>`;
+    const rows = matches.map(s => {
+      const name = s.name || '';
+      const region = s.region || '';
+      const builder = s.builder || '';
+      const metaBits = [];
+      if (region) metaBits.push(`<span><span style="color:#a0a0a8">地域：</span>${escapeHtml(region)}</span>`);
+      if (builder) metaBits.push(`<span><span style="color:#a0a0a8">工務店：</span>${escapeHtml(builder)}</span>`);
+      const metaHtml = metaBits.length
+        ? `<div class="memo-result-meta">${metaBits.join('')}</div>` : '';
+      const snippet = buildMemoSnippet(s.memo || '', q);
+      return `
+        <div class="memo-result" data-no="${s.no}">
+          <div class="memo-result-head">
+            <span class="memo-result-name">${escapeHtml(name)}</span>
+            <span class="memo-result-no">No.${s.no}</span>
+          </div>
+          ${metaHtml}
+          <div class="memo-result-snippet">${snippet}</div>
+          <div class="memo-result-actions">
+            <button class="btn-primary" data-act="open">現場詳細を開く</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+    results.innerHTML = header + rows;
+
+    // 「現場詳細を開く」ボタンの配線
+    results.querySelectorAll('.memo-result').forEach(row => {
+      const no = parseInt(row.dataset.no, 10);
+      const btn = row.querySelector('[data-act="open"]');
+      if (btn) btn.addEventListener('click', () => openSiteDetail(no));
+    });
+  }
+
+  // 入力ハンドラ (デバウンス無しでも十分軽い: メモは現場あたり数百文字)
+  document.getElementById('memoSearchInput').addEventListener('input', (e) => {
+    memoSearchQuery = e.target.value || '';
+    renderMemoSearchResults();
+  });
+  document.getElementById('memoSearchClearBtn').addEventListener('click', () => {
+    memoSearchQuery = '';
+    const inp = document.getElementById('memoSearchInput');
+    if (inp) { inp.value = ''; inp.focus(); }
+    renderMemoSearchResults();
+  });
+
+  // ----- 各部位写真タブ: イベント配線 -----
+  document.getElementById('partsBackBtn').addEventListener('click', closePartsBucketDetail);
+  document.getElementById('partsSelectAllBtn').addEventListener('click', () => {
+    const bucket = getBucketByKey(partsCurrentBucketKey);
+    if (!bucket) return;
+    collectBucketEntries(bucket).forEach(e => {
+      partsSelectedKeys.add(partsSelKey(e.siteNo, e.photo.id));
+    });
+    renderPartsDetail();
+  });
+  document.getElementById('partsClearSelBtn').addEventListener('click', () => {
+    partsSelectedKeys = new Set();
+    renderPartsDetail();
+  });
+  document.getElementById('partsCreateBtn').addEventListener('click', () => {
+    const entries = getPartsSelectedEntries();
+    openCreateCaseModal(entries);
+  });
+
+  // ----- 施工事例 -----
+  function renderCasesPanel() {
+    const wrap = document.getElementById('casesList');
+    wrap.innerHTML = '';
+    const empty = document.getElementById('casesEmpty');
+    if (!state.cases.length) { empty.style.display = ''; return; }
+    empty.style.display = 'none';
+
+    // 新しい番号順 (大きいNo.が上=一番新しい番号に保存される)
+    const sorted = [...state.cases].sort((a,b) => b.no - a.no);
+    sorted.forEach(c => {
+      const card = document.createElement('div');
+      card.className = 'case-card';
+      card.innerHTML = `
+        <h3 class="sugg-title"><span class="case-no">No.${c.no}</span>${escapeHtml(c.title)}</h3>
+        <div class="sugg-sub">${escapeHtml(c.category)} ・ 現場No.${formatNoList(c.siteNos)} ・ ${c.photos.length}枚 ・ ${fmtDate(c.createdAt)}</div>
+        ${c.memo ? `<div style="font-size:13px;color:#424245;margin-bottom:8px;white-space:pre-wrap">${escapeHtml(c.memo)}</div>` : ''}
+        <div class="photos" id="cph_${c.no}"></div>
+        <div class="sugg-actions">
+          <button data-act="edit">編集</button>
+          <button data-act="share">共有</button>
+          <button class="btn-danger" data-act="del">削除</button>
+        </div>
+      `;
+      wrap.appendChild(card);
+      const ph = card.querySelector(`#cph_${c.no}`);
+      c.photos.forEach(p => {
+        const t = document.createElement('div');
+        t.className = 'thumb';
+        t.innerHTML = `
+          <img data-pid="${p.id}" loading="lazy" alt="">
+          ${p.fromSiteNo ? `<div class="cat-tag">No.${p.fromSiteNo}</div>` : ''}
+        `;
+        t.querySelector('img').addEventListener('click', () => openLightbox(p.id));
+        ph.appendChild(t);
+      });
+      card.querySelector('[data-act="edit"]').addEventListener('click', () => editCase(c.no));
+      card.querySelector('[data-act="del"]').addEventListener('click', () => deleteCase(c.no));
+      card.querySelector('[data-act="share"]').addEventListener('click', async () => {
+        const text = `【No.${c.no} ${c.title}】\n${c.memo || ''}\n現場No.${formatNoList(c.siteNos)} / ${c.photos.length}枚`;
+        // 写真を表示順のまま共有
+        await sharePhotosInOrder(getOrderedCasePhotoIds(c), `No.${c.no} ${c.title}`, text);
+      });
+    });
+  }
+
+  // =========================================================================
+  // 各部位写真タブ
+  // =========================================================================
+  // 部位カードとマッチング関数。category or tags に一致する写真を集める。
+  // 既存データを壊さず追加表示するだけなので、写真本体には何も書き込まない。
+  function matchByCatOrTag(name) {
+    return (p) => {
+      if (!p) return false;
+      if (p.category === name) return true;
+      const tags = Array.isArray(p.tags) ? p.tags : [];
+      return tags.includes(name);
+    };
+  }
+  const PARTS_BUCKETS = [
+    { key: '1F壁',       match: matchByCatOrTag('1F壁') },
+    { key: '2F壁',       match: matchByCatOrTag('2F壁') },
+    { key: '屋根',        match: matchByCatOrTag('屋根') },
+    { key: '下屋根',      match: matchByCatOrTag('下屋根') },
+    { key: '天井',        match: matchByCatOrTag('天井') },
+    { key: '床',          match: matchByCatOrTag('床') },
+    { key: '階段',        match: matchByCatOrTag('階段') },
+    { key: '1F階段周り',  match: matchByCatOrTag('1F階段周り') },
+    { key: '2F階段周り',  match: matchByCatOrTag('2F階段周り') },
+    { key: '窓上',        match: matchByCatOrTag('窓上') },
+    { key: '造作部屋',    match: matchByCatOrTag('造作部屋') },
+    { key: '部屋',        match: matchByCatOrTag('部屋') },
+    { key: '浴室',        match: matchByCatOrTag('浴室') },
+    { key: 'トイレ',      match: matchByCatOrTag('トイレ') },
+    // 既存CATEGORIESは「吹き抜け」表記。"吹抜け" でも拾えるよう両方マッチ。
+    { key: '吹抜け',      match: (p) => matchByCatOrTag('吹き抜け')(p) || matchByCatOrTag('吹抜け')(p) },
+    { key: 'リビング',    match: matchByCatOrTag('リビング') },
+    { key: 'その他',      match: matchByCatOrTag('その他') }
+  ];
+  // 未分類: どのバケットにもマッチしない写真
+  const PARTS_UNSORTED = {
+    key: '未分類',
+    match: (p) => !PARTS_BUCKETS.some(b => b.match(p))
+  };
+
+  // 部位タブ用の状態 (画面ローカル。永続化なし)
+  let partsCurrentBucketKey = null;             // 詳細表示中のバケット
+  let partsSelectedKeys = new Set();            // 選択中の "siteNo:photoId" キー
+  const partsSelKey = (siteNo, photoId) => `${siteNo}:${photoId}`;
+
+  // 1つのバケットに該当する写真を集めて返す。
+  // 戻り値: [{ siteNo, site, photo }, ...] (撮影順)
+  function collectBucketEntries(bucket) {
+    const out = [];
+    state.sites.forEach(site => {
+      const ordered = getSitePhotosInCaptureOrder(site);
+      ordered.forEach(p => {
+        if (bucket.match(p)) out.push({ siteNo: site.no, site, photo: p });
+      });
+    });
+    return out;
+  }
+
+  // 部位カード一覧を描画 (写真総数を見出しに、1枚目をプレビュー画像に)
+  function renderPartsBucketGrid() {
+    const grid = document.getElementById('partsBucketGrid');
+    const empty = document.getElementById('partsBucketEmpty');
+    if (!grid) return;
+    grid.innerHTML = '';
+    // 写真が 1 枚もない場合は empty を出す
+    const totalPhotos = state.sites.reduce((sum, s) => sum + (s.photos || []).length, 0);
+    if (totalPhotos === 0) { empty.style.display = ''; return; }
+    empty.style.display = 'none';
+
+    const buckets = [...PARTS_BUCKETS, PARTS_UNSORTED];
+    buckets.forEach(b => {
+      const entries = collectBucketEntries(b);
+      const first = entries[0];
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'parts-bucket-card' + (b.key === '未分類' ? ' unsorted' : '');
+      card.innerHTML = `
+        <div class="preview">
+          ${first
+            ? `<img data-pid="${first.photo.id}" loading="lazy" alt="">`
+            : `<div class="placeholder">📷</div>`}
+        </div>
+        <div class="info">
+          <div class="name">${escapeHtml(b.key)}</div>
+          <div class="count">${entries.length} 枚</div>
+        </div>
+      `;
+      card.addEventListener('click', () => openPartsBucketDetail(b.key));
+      grid.appendChild(card);
+    });
+    hydratePhotos(grid);
+  }
+
+  // 部位詳細画面を開く (バケット内の写真を一覧表示)
+  function openPartsBucketDetail(bucketKey) {
+    partsCurrentBucketKey = bucketKey;
+    partsSelectedKeys = new Set();
+    document.getElementById('partsView_buckets').style.display = 'none';
+    const detail = document.getElementById('partsView_detail');
+    detail.style.display = '';
+    renderPartsDetail();
+  }
+  function closePartsBucketDetail() {
+    partsCurrentBucketKey = null;
+    partsSelectedKeys = new Set();
+    document.getElementById('partsView_buckets').style.display = '';
+    document.getElementById('partsView_detail').style.display = 'none';
+    renderPartsBucketGrid();
+  }
+
+  function getBucketByKey(key) {
+    if (key === '未分類') return PARTS_UNSORTED;
+    return PARTS_BUCKETS.find(b => b.key === key);
+  }
+
+  // 1枚分の表示テキスト (現場名 / 地域 / 工務店 / 日付 / 厚み)
+  function buildPhotoMetaHtml(entry) {
+    const { site, photo } = entry;
+    const lines = [];
+    lines.push(`<div class="row site-name">${escapeHtml(site.name || '(無名)')} <span class="muted">No.${site.no}</span></div>`);
+    const bits = [];
+    if (site.region) bits.push(escapeHtml(site.region));
+    if (site.builder) bits.push(escapeHtml(site.builder));
+    if (bits.length) lines.push(`<div class="row muted">${bits.join(' / ')}</div>`);
+    // 日付: 撮影日 > 取込日
+    const ts = photo.capturedAt || photo.addedAt || null;
+    if (ts) lines.push(`<div class="row muted">${escapeHtml(fmtDate(ts))}</div>`);
+    // 厚みなど現場メタを部位ごとに表示
+    const thBits = [];
+    if (site.thickness) thBits.push(`壁${escapeHtml(site.thickness)}`);
+    if (site.lowerRoofThickness) thBits.push(`下屋根${escapeHtml(site.lowerRoofThickness)}`);
+    // 写真タグから y/t 厚みも拾う
+    (Array.isArray(photo.tags) ? photo.tags : []).forEach(t => {
+      if (/^y\d+$/i.test(t)) thBits.push(`屋根${t.slice(1)}mm`);
+      else if (/^t\d+$/i.test(t)) thBits.push(`天井${t.slice(1)}mm`);
+    });
+    if (thBits.length) lines.push(`<div class="row muted">${thBits.join(' / ')}</div>`);
+    return lines.join('');
+  }
+
+  function renderPartsDetail() {
+    const bucket = getBucketByKey(partsCurrentBucketKey);
+    if (!bucket) { closePartsBucketDetail(); return; }
+    const entries = collectBucketEntries(bucket);
+
+    document.getElementById('partsDetailTitle').textContent = bucket.key;
+    document.getElementById('partsDetailSub').textContent = `登録写真 ${entries.length} 枚`;
+
+    const list = document.getElementById('partsPhotoList');
+    const empty = document.getElementById('partsDetailEmpty');
+    list.innerHTML = '';
+    if (entries.length === 0) {
+      empty.style.display = '';
+    } else {
+      empty.style.display = 'none';
+      entries.forEach(entry => {
+        const k = partsSelKey(entry.siteNo, entry.photo.id);
+        const isSel = partsSelectedKeys.has(k);
+        const card = document.createElement('div');
+        card.className = 'parts-photo' + (isSel ? ' selected' : '');
+        card.dataset.k = k;
+        card.innerHTML = `
+          <div class="img-wrap">
+            <img data-pid="${entry.photo.id}" loading="lazy" alt="">
+            <div class="check">✓</div>
+          </div>
+          <div class="meta">${buildPhotoMetaHtml(entry)}</div>
+        `;
+        card.addEventListener('click', () => togglePartsSelect(k));
+        list.appendChild(card);
+      });
+      hydratePhotos(list);
+    }
+    updatePartsSelCount();
+  }
+
+  function togglePartsSelect(key) {
+    if (partsSelectedKeys.has(key)) partsSelectedKeys.delete(key);
+    else partsSelectedKeys.add(key);
+    // DOMだけ更新 (リスト再構築せず軽量)
+    const card = document.querySelector(`.parts-photo[data-k="${CSS && CSS.escape ? CSS.escape(key) : key}"]`);
+    if (card) card.classList.toggle('selected', partsSelectedKeys.has(key));
+    updatePartsSelCount();
+  }
+
+  function updatePartsSelCount() {
+    const n = partsSelectedKeys.size;
+    const c = document.getElementById('partsSelCount');
+    if (c) c.textContent = `${n}枚 選択中`;
+    const btn = document.getElementById('partsCreateBtn');
+    if (btn) {
+      btn.disabled = (n === 0);
+      btn.textContent = `📝 新規記事作成 (${n})`;
+    }
+  }
+
+  // 選択中の写真エントリを撮影順で返す
+  function getPartsSelectedEntries() {
+    const bucket = getBucketByKey(partsCurrentBucketKey);
+    if (!bucket) return [];
+    return collectBucketEntries(bucket).filter(e => partsSelectedKeys.has(partsSelKey(e.siteNo, e.photo.id)));
+  }
+
+  // --- 新規記事作成モーダル ----------------------------------------------------
+  // 選択写真を初期セットして新しい施工事例 (case) を作成する。
+  function openCreateCaseModal(initialEntries) {
+    if (!initialEntries.length) { toast('写真を選択してください'); return; }
+    // 編集中の写真リスト (順序変更可能)
+    const photos = initialEntries.map(e => ({ ...e }));   // shallow copy each
+
+    // 既定値: 最頻出の地域・工務店、最新の現場名、現在のバケット名を断熱部位に
+    const pickMostFrequent = (arr) => {
+      const counts = {};
+      arr.forEach(v => { if (v) counts[v] = (counts[v]||0) + 1; });
+      let best = '', bestN = 0;
+      Object.entries(counts).forEach(([k,n]) => { if (n > bestN) { best = k; bestN = n; } });
+      return best;
+    };
+    const initialRegion  = pickMostFrequent(photos.map(p => p.site.region || ''));
+    const initialBuilder = pickMostFrequent(photos.map(p => p.site.builder || ''));
+    const initialSite    = photos.length === 1 ? (photos[0].site.name || '') : '';
+    const initialPart    = partsCurrentBucketKey === '未分類' ? '' : (partsCurrentBucketKey || '');
+
+    showModal({
+      title: `新規施工事例の作成 (${photos.length}枚)`,
+      body: `
+        <p style="font-size:12px;color:#86868b;margin:0 0 10px">選択した写真でまとめ記事を作成します。空欄は省略しても構いません。</p>
+        <label class="cc-lbl">記事タイトル <span style="color:#ff3b30">*</span></label>
+        <input class="modal-input" id="cc_title" placeholder="例: ○○邸 屋根断熱事例">
+        <div style="display:flex;gap:6px">
+          <div style="flex:1;min-width:0">
+            <label class="cc-lbl">地域</label>
+            <input class="modal-input" id="cc_region" value="${escapeAttr(initialRegion)}" placeholder="例: 札幌市北区">
+          </div>
+          <div style="flex:1;min-width:0">
+            <label class="cc-lbl">工務店</label>
+            <input class="modal-input" id="cc_builder" value="${escapeAttr(initialBuilder)}" placeholder="例: ○○工務店">
+          </div>
+        </div>
+        <label class="cc-lbl">現場名</label>
+        <input class="modal-input" id="cc_siteName" value="${escapeAttr(initialSite)}" placeholder="例: ○○邸">
+        <div style="display:flex;gap:6px">
+          <div style="flex:1;min-width:0">
+            <label class="cc-lbl">断熱部位</label>
+            <input class="modal-input" id="cc_part" value="${escapeAttr(initialPart)}" placeholder="例: 屋根 / 床 / 壁 など">
+          </div>
+          <div style="flex:1;min-width:0">
+            <label class="cc-lbl">厚み</label>
+            <input class="modal-input" id="cc_thickness" placeholder="例: 210mm">
+          </div>
+        </div>
+        <label class="cc-lbl">施工内容</label>
+        <input class="modal-input" id="cc_content" placeholder="例: デコスドライ工法">
+        <label class="cc-lbl">本文メモ</label>
+        <textarea class="modal-input" id="cc_memo" style="min-height:90px" placeholder="施工の特徴・備考など"></textarea>
+        <label class="cc-lbl">写真 (並び順を変更・削除できます)</label>
+        <div class="create-case-photolist" id="cc_photos"></div>
+        <p style="font-size:11px;color:#86868b;margin:8px 0 0">※ 写真は新しい事例用に IndexedDB へコピーされます (元の現場写真はそのまま残ります)。</p>
+      `,
+      buttons: [
+        { label: 'キャンセル', onClick: closeModal },
+        { label: '保存', class: 'btn-primary', onClick: async () => {
+          const title = (document.getElementById('cc_title').value || '').trim();
+          if (!title) { toast('タイトルを入力してください'); return; }
+          if (photos.length === 0) { toast('写真が空です'); return; }
+          const formData = {
+            title,
+            region:        (document.getElementById('cc_region').value || '').trim(),
+            builder:       (document.getElementById('cc_builder').value || '').trim(),
+            siteName:      (document.getElementById('cc_siteName').value || '').trim(),
+            insulationPart:(document.getElementById('cc_part').value || '').trim(),
+            thickness:     (document.getElementById('cc_thickness').value || '').trim(),
+            content:       (document.getElementById('cc_content').value || '').trim(),
+            memo:          (document.getElementById('cc_memo').value || '').trim()
+          };
+          // 写真コピー + case 作成
+          try {
+            await createCaseFromManualPhotos(formData, photos);
+            closeModal();
+            switchTab('cases');
+          } catch (e) {
+            console.error('createCase failed', e);
+            toast('保存に失敗しました');
+          }
+        }}
+      ],
+      onShow: () => {
+        document.getElementById('cc_title').focus();
+        renderCcPhotos();
+      }
+    });
+
+    // モーダル内の写真リスト (↑/↓ で並び替え、× で削除)
+    function renderCcPhotos() {
+      const wrap = document.getElementById('cc_photos');
+      if (!wrap) return;
+      wrap.innerHTML = '';
+      if (!photos.length) {
+        wrap.innerHTML = '<div style="font-size:12px;color:#86868b;padding:10px;text-align:center">写真がすべて削除されました</div>';
+        return;
+      }
+      photos.forEach((entry, i) => {
+        const row = document.createElement('div');
+        row.className = 'create-case-photo-row';
+        row.innerHTML = `
+          <div class="num">${i + 1}</div>
+          <img data-pid="${entry.photo.id}" alt="">
+          <div class="label">${escapeHtml(entry.site.name || '')} <span style="color:#86868b">No.${entry.siteNo}</span></div>
+          <button type="button" data-act="up" title="上へ" ${i===0?'disabled':''}>↑</button>
+          <button type="button" data-act="down" title="下へ" ${i===photos.length-1?'disabled':''}>↓</button>
+          <button type="button" data-act="del" title="削除">×</button>
+        `;
+        row.querySelector('[data-act="up"]').onclick = () => {
+          if (i > 0) { [photos[i-1], photos[i]] = [photos[i], photos[i-1]]; renderCcPhotos(); }
+        };
+        row.querySelector('[data-act="down"]').onclick = () => {
+          if (i < photos.length-1) { [photos[i+1], photos[i]] = [photos[i], photos[i+1]]; renderCcPhotos(); }
+        };
+        row.querySelector('[data-act="del"]').onclick = () => {
+          photos.splice(i, 1); renderCcPhotos();
+        };
+        wrap.appendChild(row);
+      });
+      hydratePhotos(wrap);
+    }
+  }
+
+  // 写真エントリ群から新しい case を作成し、写真本体は IDB に独立コピー。
+  // 既存の case スキーマと完全互換 (kind/conditionLabel/category/siteNos/photos/...)。
+  // 追加の自由入力フィールド (region/builder/siteName/content/insulationPart/thickness) も
+  // case オブジェクトに含めるが、無くても既存表示には影響しない。
+  async function createCaseFromManualPhotos(formData, entries) {
+    pushHistory();
+    const photos = [];
+    for (const e of entries) {
+      try {
+        const blob = await idbGet(e.photo.id);
+        if (!blob) continue;
+        const newId = uid();
+        await idbPut(newId, blob);
+        photos.push({
+          id: newId,
+          fromSiteNo: e.siteNo,
+          tags: Array.isArray(e.photo.tags) ? [...e.photo.tags] : []
+        });
+      } catch (err) { console.error('case copy', err); }
+    }
+    if (!photos.length) { toast('写真の保存に失敗しました'); return; }
+    const siteNos = [...new Set(entries.map(e => e.siteNo))].sort((a,b) => a - b);
+    const c = {
+      no: state.nextCaseNo++,
+      kind: 'manual',
+      conditionLabel: formData.insulationPart || formData.title,
+      category: formData.insulationPart || formData.title || '記事',
+      title: formData.title,
+      memo: formData.memo || '',
+      tags: [],
+      siteNos,
+      photos,
+      // 新規記事作成画面で入力した自由フィールド (既存表示には影響しない追加項目)
+      region: formData.region || '',
+      builder: formData.builder || '',
+      siteName: formData.siteName || '',
+      content: formData.content || '',
+      insulationPart: formData.insulationPart || '',
+      thickness: formData.thickness || '',
+      createdAt: Date.now(),
+      updatedAt: Date.now()
+    };
+    state.cases.push(c);
+    saveNow();
+    renderCasesPanel();
+    // 部位タブの選択状態をクリア (作成済みなのでバケット一覧に戻る)
+    partsSelectedKeys = new Set();
+    if (partsCurrentBucketKey) renderPartsDetail();
+    toast(`施工事例 No.${c.no} として保存しました`);
+  }
+
+  // 部位タブ全体を再描画
+  function renderPartsPanel() {
+    if (partsCurrentBucketKey) {
+      // 詳細表示中: 写真リストを更新 (元現場が削除されたりした場合の追従)
+      renderPartsDetail();
+    } else {
+      renderPartsBucketGrid();
+    }
+  }
+
+  // ----- ゴミ箱 -----
+  function renderTrash() {
+    const wrap = document.getElementById('trashList');
+    wrap.innerHTML = '';
+    const empty = document.getElementById('trashEmpty');
+    if (!state.trash.length) { empty.style.display = ''; return; }
+    empty.style.display = 'none';
+
+    state.trash.forEach(t => {
+      const remainMs = TRASH_DAYS * 24*60*60*1000 - (Date.now() - t.deletedAt);
+      const remainH = Math.max(0, Math.round(remainMs / (60*60*1000)));
+      const card = document.createElement('div');
+      card.className = 'trash-card';
+      let thumbHtml = '';
+      if (t.type === 'photo' && t.data.photo) {
+        thumbHtml = `<img data-pid="${t.data.photo.id}">`;
+      } else if (t.type === 'pending' && t.data) {
+        thumbHtml = `<img data-pid="${t.data.id}">`;
+      } else if (t.type === 'site' && t.data.photos && t.data.photos[0]) {
+        thumbHtml = `<img data-pid="${t.data.photos[0].id}">`;
+      } else if (t.type === 'case' && t.data.photos && t.data.photos[0]) {
+        thumbHtml = `<img data-pid="${t.data.photos[0].id}">`;
+      } else if (t.type === 'suggestion') {
+        thumbHtml = '提';
+      } else {
+        thumbHtml = '＿';
+      }
+      card.innerHTML = `
+        <div class="trash-thumb">${thumbHtml}</div>
+        <div class="trash-info">
+          <p class="title">${escapeHtml(t.label)}</p>
+          <div class="sub">${fmtDate(t.deletedAt)} 削除 ・ あと約${remainH}h</div>
+        </div>
+        <button data-act="restore">復元</button>
+        <button data-act="purge" class="btn-danger">完全削除</button>
+      `;
+      card.querySelector('[data-act="restore"]').addEventListener('click', () => restoreTrash(t.id));
+      card.querySelector('[data-act="purge"]').addEventListener('click', () => {
+        if (confirm('完全に削除します。よろしいですか？')) purgeTrash(t.id);
+      });
+      wrap.appendChild(card);
+    });
+    hydratePhotos(wrap);
+  }
+
+  // ========================================================================
+  // Tabs
+  // ========================================================================
+  function switchTab(name) {
+    activeTab = name;
+    document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+    document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.dataset.panel === name));
+    // 写真選択中のカテゴリバーはaddタブのみ
+    if (name !== 'add') {
+      document.getElementById('catBar').classList.remove('show');
+    } else {
+      renderAddPanel();
+    }
+    // 提案タブに切り替えた時は、検索結果を最新メモで再計算する
+    if (name === 'suggest') {
+      try { renderMemoSearchResults(); } catch (e) {}
+    }
+    // 各部位写真タブに切り替えた時は最新の写真状態で再描画
+    if (name === 'parts') {
+      try { renderPartsPanel(); } catch (e) {}
+    }
+    window.scrollTo(0, 0);
+  }
+  document.querySelectorAll('.tab').forEach(t => {
+    t.addEventListener('click', () => switchTab(t.dataset.tab));
+  });
+
+  // ========================================================================
+  // Event wiring
+  // ========================================================================
+  // ヘッダーボタン
+  document.getElementById('undoBtn').addEventListener('click', undo);
+  document.getElementById('redoBtn').addEventListener('click', redo);
+  document.getElementById('restoreBtn').addEventListener('click', restoreYesterday);
+  document.getElementById('shareBtn').addEventListener('click', openShareMenu);
+  document.getElementById('menuBtn').addEventListener('click', openMenu);
+
+  // 現場切替
+  document.getElementById('activeSiteSel').addEventListener('change', e => {
+    state.activeSiteNo = parseInt(e.target.value) || null;
+    saveSoon();
+  });
+  // 新規現場
+  document.getElementById('newSiteBtn').addEventListener('click', () => {
+    showModal({
+      title: '新規現場',
+      body: `
+        <p style="font-size:13px;color:#86868b">No.${state.nextSiteNo} として登録します</p>
+        <input class="modal-input" id="m_sname" placeholder="現場名 (任意)">
+      `,
+      buttons: [
+        { label: 'キャンセル', onClick: closeModal },
+        { label: '作成', class: 'btn-primary', onClick: () => {
+          const name = document.getElementById('m_sname').value.trim();
+          const s = createSite(name || `現場${state.nextSiteNo}`);
+          renderAll();
+          closeModal();
+          toast(`現場 No.${s.no} を作成しました`);
+        }}
+      ],
+      onShow: () => setTimeout(() => document.getElementById('m_sname').focus(), 100)
+    });
+  });
+
+  // ドロップゾーン
+  const drop = document.getElementById('dropZone');
+  const fileInput = document.getElementById('fileInput');
+  drop.addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', () => {
+    addPendingPhotos([...fileInput.files]);
+    fileInput.value = '';
+  });
+  ['dragenter','dragover'].forEach(ev =>
+    drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('dragover'); })
+  );
+  ['dragleave','drop'].forEach(ev =>
+    drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('dragover'); })
+  );
+  drop.addEventListener('drop', e => {
+    const files = [...(e.dataTransfer?.files || [])].filter(f => f.type.startsWith('image/'));
+    addPendingPhotos(files);
+  });
+
+  // 全選択 / 解除
+  document.getElementById('selAllBtn').addEventListener('click', () => {
+    state.pending.forEach(p => selectedPending.add(p.id));
+    renderAddPanel();
+  });
+  document.getElementById('selClearBtn').addEventListener('click', () => {
+    selectedPending.clear();
+    renderAddPanel();
+  });
+
+  // カテゴリバー: 分類は仮選択。保存ボタンで確定。
+  function renderCatBar() {
+    const grid = document.getElementById('catGrid');
+    grid.innerHTML = '';
+    CATEGORIES.forEach(c => {
+      const b = document.createElement('button');
+      b.className = 'cat-btn' + (classifyState.category === c ? ' primary' : '');
+      b.textContent = c;
+      b.addEventListener('click', () => {
+        // 同じカテゴリ再タップでクリア (誤タップに優しい)
+        classifyState.category = (classifyState.category === c) ? null : c;
+        renderCatBar();
+      });
+      grid.appendChild(b);
+    });
+    // 詳細 / 保存 ボタンの状態
+    const detailBtn = document.getElementById('catDetailBtn');
+    const commitBtn = document.getElementById('catCommitBtn');
+    if (detailBtn) {
+      detailBtn.textContent = classifyState.tags.size > 0
+        ? `詳細 (${classifyState.tags.size})` : '詳細';
+    }
+    if (commitBtn) {
+      // 分類 or 詳細タグ どちらかが選択されていれば保存可能
+      const hasSelection = classifyState.category || classifyState.tags.size > 0;
+      commitBtn.disabled = !(hasSelection && selectedPending.size > 0);
+    }
+    // タイトルに選択中のカテゴリ・タグ数を反映
+    const chosen = document.getElementById('catBarChosen');
+    if (chosen) {
+      const parts = [];
+      if (classifyState.category) parts.push(`→ ${classifyState.category}`);
+      if (classifyState.tags.size) parts.push(`+ タグ${classifyState.tags.size}`);
+      chosen.textContent = parts.join(' ');
+    }
+  }
+  // 初期生成
+  renderCatBar();
+
+  // 詳細ボタン: タグだけ仮選択 (保存はしない)
+  document.getElementById('catDetailBtn').addEventListener('click', () => {
+    const selectedTags = new Set(classifyState.tags);
+    const hasPrimary = PRIMARY_TAGS.length > 0;
+    const knownSet = new Set([...PRIMARY_TAGS, ...DETAILED_TAGS]);
+    const initExpand = !hasPrimary ||
+                       [...selectedTags].some(t => DETAILED_TAGS.includes(t)) ||
+                       [...selectedTags].some(t => !knownSet.has(t));
+    showModal({
+      title: '詳細タグ',
+      body: `
+        <p style="font-size:12px;color:#86868b;margin:0 0 10px">保存ボタンを押すまで写真には反映されません。</p>
+        <div style="font-size:12px;color:#86868b;margin-bottom:6px">タグ (複数選択可)</div>
+        ${hasPrimary ? `<div class="tag-grid" id="m_taggrid_primary"></div>` : ''}
+        <button type="button" id="m_tag_toggle"
+          style="margin:10px 0 0;background:transparent;border:none;color:#0071e3;font-size:13px;padding:4px 0;cursor:pointer">
+          ${hasPrimary ? '詳細タグ ▼' : 'タグを開く ▼'}
+        </button>
+        <div class="tag-grid" id="m_taggrid_detail" style="margin-top:8px;display:none"></div>
+      `,
+      buttons: [
+        { label: 'キャンセル', onClick: closeModal },
+        { label: 'クリア', onClick: () => {
+          classifyState.tags = new Set();
+          renderCatBar();
+          closeModal();
+        }},
+        { label: 'OK', class: 'btn-primary', onClick: () => {
+          classifyState.tags = new Set(selectedTags);
+          renderCatBar();
+          closeModal();
+        }}
+      ],
+      onShow: () => {
+        const makeTagBtn = (t) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'tag-btn' + (selectedTags.has(t) ? ' active' : '');
+          b.textContent = t;
+          b.onclick = () => {
+            if (selectedTags.has(t)) selectedTags.delete(t);
+            else selectedTags.add(t);
+            b.classList.toggle('active');
+          };
+          return b;
+        };
+        const pg = document.getElementById('m_taggrid_primary');
+        if (pg) PRIMARY_TAGS.forEach(t => pg.appendChild(makeTagBtn(t)));
+        const dg = document.getElementById('m_taggrid_detail');
+        DETAILED_TAGS.forEach(t => dg.appendChild(makeTagBtn(t)));
+        const extraTags = [...selectedTags].filter(t => !knownSet.has(t));
+        if (extraTags.length) {
+          const sep = document.createElement('div');
+          sep.style.cssText = 'width:100%;font-size:11px;color:#86868b;margin-top:6px';
+          sep.textContent = '既存タグ';
+          dg.appendChild(sep);
+          extraTags.forEach(t => dg.appendChild(makeTagBtn(t)));
+        }
+        const tog = document.getElementById('m_tag_toggle');
+        const setExpanded = (open) => {
+          dg.style.display = open ? 'flex' : 'none';
+          if (hasPrimary) tog.textContent = open ? '詳細タグ ▲' : '詳細タグ ▼';
+          else tog.textContent = open ? 'タグを閉じる ▲' : 'タグを開く ▼';
+        };
+        setExpanded(initExpand);
+        tog.onclick = () => setExpanded(dg.style.display === 'none');
+      }
+    });
+  });
+
+  // 保存ボタン: 仮選択した分類とタグを実際に適用
+  // 分類が無くてもタグだけで保存できる
+  document.getElementById('catCommitBtn').addEventListener('click', () => {
+    if (!classifyState.category && classifyState.tags.size === 0) {
+      toast('分類またはタグを選んでください'); return;
+    }
+    classifySelected(classifyState.category, [...classifyState.tags]);
+    // classifySelected内でresetClassifyStateされる
+    renderCatBar();
+  });
+
+  // 全体ドロップ防止
+  window.addEventListener('dragover', e => e.preventDefault());
+  window.addEventListener('drop', e => e.preventDefault());
+
+  // 確実に保存: タブを閉じる/隠す前にフラッシュ
+  window.addEventListener('beforeunload', flushSave);
+  window.addEventListener('pagehide', flushSave);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') flushSave();
+  });
+
+  // ヘッダーの JSON 書き出し / 読込 ショートカット
+  document.getElementById('quickExportBtn').addEventListener('click', exportJSON);
+  document.getElementById('quickImportBtn').addEventListener('click', () => {
+    const f = document.createElement('input');
+    f.type = 'file'; f.accept = 'application/json';
+    f.onchange = () => { if (f.files[0]) importJSON(f.files[0]); };
+    f.click();
+  });
+
+  // ヘッダーの画質モードボタン
+  function updateQualityModeButtonLabel() {
+    const lbl = document.getElementById('qualityModeLabel');
+    if (!lbl) return;
+    const key = (state && state.qualityMode) || DEFAULT_QUALITY_MODE;
+    const mode = QUALITY_MODES[key] || QUALITY_MODES[DEFAULT_QUALITY_MODE];
+    // 短い表示用ラベル
+    const shortLabels = { smart: '画質: 高 (節約)', original: '画質: 原画質', archive: '画質: 容量重視' };
+    lbl.textContent = shortLabels[key] || mode.label;
+  }
+  function openQualityModeModal() {
+    const current = (state && state.qualityMode) || DEFAULT_QUALITY_MODE;
+    const order = ['smart', 'original', 'archive'];   // 表示順
+    let selected = current;
+    const renderRow = (key) => {
+      const m = QUALITY_MODES[key];
+      const isOn = selected === key;
+      const dim = m.maxDim === Infinity ? '原寸そのまま' : `長辺 最大 ${m.maxDim}px`;
+      const q = m.skip ? '再圧縮なし' : `画質 ${Math.round(m.webpQ * 100)}%`;
+      return `
+        <label class="qmode-row${isOn ? ' on' : ''}" data-key="${key}"
+          style="display:flex;gap:10px;padding:12px;border:1.5px solid ${isOn?'#0071e3':'#e5e5ea'};border-radius:10px;margin-bottom:8px;cursor:pointer;background:${isOn?'#f2f7ff':'#fff'};align-items:flex-start">
+          <input type="radio" name="qmode" value="${key}" ${isOn?'checked':''} style="margin-top:3px;flex-shrink:0">
+          <div style="flex:1;min-width:0">
+            <div style="font-weight:600;font-size:14px;color:#1d1d1f">${escapeHtml(m.label)}</div>
+            <div style="font-size:12px;color:#424245;margin-top:2px">${escapeHtml(m.desc)}</div>
+            <div style="font-size:11px;color:#86868b;margin-top:4px">${dim} ・ ${q}</div>
+          </div>
+        </label>
+      `;
+    };
+    showModal({
+      title: '画質モード設定',
+      body: `
+        <p style="font-size:12px;color:#86868b;margin:0 0 12px">
+          ここで選んだ設定は <strong>これから取り込む写真</strong> に適用されます。既に保存されている写真は変換されません。
+        </p>
+        <div id="m_qmode_list">${order.map(renderRow).join('')}</div>
+        <p style="font-size:11px;color:#86868b;margin:6px 0 0;line-height:1.5">
+          ※「高画質・容量節約」は WebP/JPEG で軽く再圧縮しますが、画面表示や印刷では区別困難な高画質を保ったまま、容量を約 50〜70% 削減します。<br>
+          ※「原画質」は EXIF (撮影日時/カメラ情報など) も含めて 1 bit も変更しません。<br>
+          ※ 写真ごとに「原本と再圧縮の小さい方」が自動的に選ばれるため、結果として原本より大きくなることはありません。
+        </p>
+      `,
+      buttons: [
+        { label: 'キャンセル', onClick: closeModal },
+        { label: '保存', class: 'btn-primary', onClick: () => {
+          const sel = document.querySelector('input[name="qmode"]:checked');
+          if (sel && QUALITY_MODES[sel.value]) {
+            state.qualityMode = sel.value;
+            saveNow();
+            updateQualityModeButtonLabel();
+            toast(`画質モード: ${QUALITY_MODES[sel.value].label}`);
+          }
+          closeModal();
+        }}
+      ],
+      onShow: () => {
+        const list = document.getElementById('m_qmode_list');
+        list.addEventListener('click', e => {
+          const row = e.target.closest('.qmode-row');
+          if (!row) return;
+          const k = row.dataset.key;
+          if (!k || !QUALITY_MODES[k]) return;
+          selected = k;
+          list.innerHTML = order.map(renderRow).join('');
+        });
+      }
+    });
+  }
+  document.getElementById('qualityModeBtn').addEventListener('click', openQualityModeModal);
+
+  // Esc でモーダル/Lightbox閉じる
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      if (modal.classList.contains('show')) closeModal();
+      if (lightbox.classList.contains('show')) {
+        lightbox.classList.remove('show');
+        lightboxImg.src = '';
+      }
+    }
+    // Ctrl/Cmd + Z / Y
+    if ((e.metaKey || e.ctrlKey) && e.key === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
+    if ((e.metaKey || e.ctrlKey) && (e.key === 'y' || (e.shiftKey && e.key === 'Z'))) { e.preventDefault(); redo(); }
+  });
+
+  // ========================================================================
+  // Init
+  // ========================================================================
+  // 起動: state を localStorage から復元 → 即描画 → IDB起動 → 移行 → 再描画
+  (async function init() {
+    load();
+    // 旧データ互換: qualityMode 未設定なら推奨モードに
+    if (!state.qualityMode || !QUALITY_MODES[state.qualityMode]) {
+      state.qualityMode = DEFAULT_QUALITY_MODE;
+    }
+    updateQualityModeButtonLabel();
+    renderAll();        // 先に骨格を出す (data-pid 付きの空 img)
+    try {
+      await openIDB();
+      await migrateInlineDataURLs();   // 旧形式 dataURL → IDB
+      migratePhotoSchema();              // 写真にAI用・メタデータ欄を補完 (既存データ保護)
+      renderAll();                       // 移行後の id を反映して再描画
+      await gcOrphanBlobs();            // 参照されてない blob を掃除
+    } catch (e) {
+      console.error('IDB init failed', e);
+      toast('IndexedDB が利用できません。Safari のプライベートモードでは無効です');
+    }
+    hydratePhotos(document);   // 念のため未ロードの img を埋める
+    // 永続化要求 (iOS 15.4+ など対応端末でデータ消去を防止)
+    if (navigator.storage && navigator.storage.persist) {
+      try {
+        const granted = await navigator.storage.persist();
+        if (granted) console.log('[storage] persist granted');
+      } catch (e) {}
+    }
+    refreshStorageUsage();
+    maybeDailySnapshot();
+    // 起動後に提案を一度再評価 (新規追加の地域/工務店/タグ条件など)
+    try { checkAutoSuggest(); } catch (e) { console.error('checkAutoSuggest at init', e); }
+  })();
+
+  // IDB 込みの実利用量を表示
+  async function refreshStorageUsage() {
+    try {
+      const est = await idbEstimate();
+      const usage = est.usage || 0;
+      const quota = est.quota || 0;
+      const label = document.getElementById('storageLabel');
+      if (!label) return;
+      const fmt = b => b < 1024*1024 ? `${(b/1024).toFixed(0)} KB` : `${(b/1024/1024).toFixed(1)} MB`;
+      if (quota > 0) {
+        const pct = Math.round(usage / quota * 100);
+        label.textContent = `保存容量: ${fmt(usage)} / ${fmt(quota)} (${pct}%)`;
+        label.style.color = pct > 85 ? '#ff3b30' : (pct > 70 ? '#ff9500' : '#86868b');
+      } else {
+        label.textContent = `保存容量: ${fmt(usage)}`;
+      }
+    } catch (e) {}
+  }
+})();
+
+// ============================================================================
+// Service Worker 登録 (PWA)
+// ============================================================================
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js')
+      .then(reg => {
+        // 新しい SW を検出したら静かに更新を促す
+        reg.addEventListener('updatefound', () => {
+          const nw = reg.installing;
+          if (!nw) return;
+          nw.addEventListener('statechange', () => {
+            if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+              // 既存ユーザー → 次回起動で適用
+              console.log('[SW] update available (will apply on next launch)');
+            }
+          });
+        });
+      })
+      .catch(err => console.warn('[SW] registration failed', err));
+  });
+}
+
+// iOS の Safari でホーム画面に追加されているかどうか
+if (window.navigator.standalone === true) {
+  document.documentElement.classList.add('standalone-ios');
+}
+</script>
+</body>
+</html>
