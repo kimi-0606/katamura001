@@ -916,6 +916,79 @@
     cursor: pointer;
   }
 
+  /* 全体並び替えモード切替ボタン (ラン一覧見出し横) */
+  .ran-sort-toggle {
+    background: #f2f2f4;
+    border: 1px solid #e5e5ea;
+    color: #1d1d1f;
+    font-size: 11px;
+    font-weight: 500;
+    padding: 4px 10px;
+    border-radius: 12px;
+    cursor: pointer;
+    margin-left: auto;
+    margin-right: 8px;
+    flex-shrink: 0;
+    line-height: 1.2;
+  }
+  .ran-sort-toggle.on {
+    background: #0071e3;
+    color: #fff;
+    border-color: #0071e3;
+  }
+  .sort-all-section .cat-section-head {
+    background: #f5fbff;
+    border-left: 3px solid #0071e3;
+  }
+
+  /* ドラッグ&ドロップ並び替え用 ----------------------------------------- */
+  /* 現場カード用の持ち手 (左端) */
+  .site-drag-handle {
+    display: inline-flex;
+    align-items: center; justify-content: center;
+    width: 28px; height: 28px;
+    margin-right: 4px;
+    color: #86868b;
+    cursor: grab;
+    touch-action: none;        /* iOSでスクロールせずドラッグ */
+    user-select: none;
+    -webkit-user-select: none;
+    font-size: 18px; line-height: 1;
+    flex-shrink: 0;
+    border-radius: 6px;
+  }
+  .site-drag-handle:active {
+    cursor: grabbing;
+    color: #0071e3;
+    background: #f2f7ff;
+  }
+  /* 写真サムネ用の小さな持ち手 (上部中央) */
+  .thumb .thumb-drag-handle {
+    position: absolute;
+    top: 4px; left: 50%;
+    transform: translateX(-50%);
+    width: 28px; height: 22px;
+    background: rgba(0,0,0,.6);
+    color: #fff;
+    border-radius: 4px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; line-height: 1; font-weight: 600;
+    cursor: grab;
+    touch-action: none;
+    user-select: none; -webkit-user-select: none;
+    box-shadow: 0 1px 2px rgba(0,0,0,.18);
+  }
+  .thumb .thumb-drag-handle:active {
+    cursor: grabbing;
+    background: rgba(0,113,227,.92);
+  }
+  /* ドラッグ中の見た目 */
+  .reorder-dragging {
+    opacity: 0.9 !important;
+    box-shadow: 0 8px 24px rgba(0,0,0,.22) !important;
+    border-radius: 12px;
+  }
+
   /* Trash item */
   .trash-card {
     background: #fff;
@@ -1225,7 +1298,8 @@
     '床','階段','下屋根','外屋根',
     '真壁作り','ロフト','洗濯機','ガレージ',
     'y210','y240','y300','t200','t300',
-    'ダウンライト','ソーラー','配管','出窓','二重屋根','勾配屋根','ダクト'
+    'ダウンライト','ソーラー','配管','出窓','二重屋根','勾配屋根','ダクト',
+    'ルーフスペーサー'
   ];
   // 互換: 既存コードから参照されている TAGS
   const TAGS = [...PRIMARY_TAGS, ...DETAILED_TAGS];
@@ -1883,6 +1957,123 @@
     }[c]));
   }
   function escapeAttr(s) { return escapeHtml(s); }
+
+  // ==========================================================================
+  // ドラッグ&ドロップで並び替え (Pointer Events ベース。iOS Safari/PWA 対応)
+  // ==========================================================================
+  //   makeReorderable(container, {
+  //     itemSelector:   '.site-card',           // 並び替え対象の要素セレクタ
+  //     handleSelector: '.site-drag-handle',    // 持ち手要素のセレクタ
+  //     getId: (el) => el.dataset.no,           // 要素から識別子を取り出す関数
+  //     onReorder: (newIds) => { ... }          // 確定時のコールバック
+  //   });
+  // 持ち手から pointerdown → 移動量に応じて DOM 順を入れ替え → pointerup で確定
+  // 既存のクリック/タップ操作は持ち手以外では従来通り動作する。
+  function makeReorderable(container, opts) {
+    if (!container) return;
+    const itemSel = opts.itemSelector;
+    const handleSel = opts.handleSelector;
+    const getId = opts.getId;
+    const onReorder = opts.onReorder;
+
+    let dragging = null;
+    let pointerId = null;
+    let startY = 0;
+    let currentHandle = null;
+
+    function onPointerMove(e) {
+      if (!dragging || e.pointerId !== pointerId) return;
+      e.preventDefault();
+      const dy = e.clientY - startY;
+      dragging.style.transform = `translateY(${dy}px)`;
+      // ドラッグ中の要素は除外して兄弟を取得
+      const siblings = [...container.querySelectorAll(itemSel)].filter(s => s !== dragging);
+      const dragRect = dragging.getBoundingClientRect();
+      const dragMid = dragRect.top + dragRect.height / 2;
+      for (const s of siblings) {
+        const r = s.getBoundingClientRect();
+        const mid = r.top + r.height / 2;
+        // dragging の中心が兄弟の中心と十分近ければ入れ替え
+        if (Math.abs(dragMid - mid) < r.height * 0.5) {
+          const items = [...container.querySelectorAll(itemSel)];
+          const dragIdx = items.indexOf(dragging);
+          const sIdx = items.indexOf(s);
+          if (dragIdx < sIdx) {
+            s.parentNode.insertBefore(dragging, s.nextSibling);
+          } else {
+            s.parentNode.insertBefore(dragging, s);
+          }
+          // 並び替えたら基準位置を更新
+          startY = e.clientY;
+          dragging.style.transform = 'translateY(0px)';
+          break;
+        }
+      }
+    }
+
+    function onPointerUp(e) {
+      if (!dragging) return;
+      dragging.classList.remove('reorder-dragging');
+      dragging.style.transform = '';
+      dragging.style.transition = '';
+      dragging.style.zIndex = '';
+      try {
+        if (currentHandle && pointerId != null) {
+          currentHandle.releasePointerCapture(pointerId);
+        }
+      } catch (err) {}
+      if (currentHandle) {
+        currentHandle.removeEventListener('pointermove', onPointerMove);
+        currentHandle.removeEventListener('pointerup', onPointerUp);
+        currentHandle.removeEventListener('pointercancel', onPointerUp);
+      }
+      const newOrder = [...container.querySelectorAll(itemSel)].map(getId);
+      try { onReorder(newOrder); } catch (err) { console.error('onReorder failed', err); }
+      dragging = null;
+      pointerId = null;
+      currentHandle = null;
+    }
+
+    function onPointerDown(e) {
+      const handle = e.target.closest(handleSel);
+      if (!handle || !container.contains(handle)) return;
+      const item = handle.closest(itemSel);
+      if (!item || !container.contains(item)) return;
+      // ホイール/右クリック等は無視
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      pointerId = e.pointerId;
+      currentHandle = handle;
+      try { handle.setPointerCapture(pointerId); } catch (err) {}
+      e.preventDefault();
+      dragging = item;
+      startY = e.clientY;
+      dragging.classList.add('reorder-dragging');
+      dragging.style.zIndex = '1000';
+      dragging.style.transition = 'none';
+      handle.addEventListener('pointermove', onPointerMove);
+      handle.addEventListener('pointerup', onPointerUp);
+      handle.addEventListener('pointercancel', onPointerUp);
+    }
+    container.addEventListener('pointerdown', onPointerDown);
+  }
+
+  // sortOrder / shareOrder を配列順に同期する。
+  // ・sortOrder  : 表示・並び替え用 (JSON書出時の順序保証)
+  // ・shareOrder : 共有時の順序保証用 (LINE/メール/PDFに渡す順番の明示指定)
+  // 配列順が真の値だが、フィールドとしても持たせることで JSON 移植や
+  // 明示ソートしたい箇所で使える (sharePhotosInOrder はこの値でも念のためソートする)。
+  function syncSortOrders() {
+    (state.sites || []).forEach((s, i) => {
+      s.sortOrder = i;
+      s.shareOrder = i;
+    });
+    (state.sites || []).forEach(s => {
+      (s.photos || []).forEach((p, i) => {
+        p.sortOrder = i;
+        p.shareOrder = i;   // 共有順 = 配列順 = ユーザーがドラッグで並べた順
+      });
+    });
+  }
 
   function toast(msg) {
     const t = document.getElementById('toast');
@@ -2768,23 +2959,19 @@
 
   // 共有テキストに「位置」として使わないタグ (厚み・規格コード)
   const SHARE_EXCLUDED_TAGS = ['y210','y240','y300','t200','t300'];
-  const CELLULOSE_SUFFIX = 'セルロースファイバー施工事例';
+  const CELLULOSE_SUFFIX = 'セルロースファイバー断熱施工事例';
 
-  // 現場の写真を登録順(撮影順)で並べて返す
+  // 現場の写真を「表示順 (= 配列順)」で並べて返す。
+  // 写真追加時は末尾に push されるため、初期状態の配列順は登録順 (撮影順) と一致する。
+  // 並び替え機能でユーザーが配列の並びを変更したあとは、その新並び順がそのまま
+  // 表示・共有・PDF などすべての出力に反映される。
+  // 互換のため関数名 (Capture) は据え置き — 中身を配列順に変更しただけ。
   function getSitePhotosInCaptureOrder(site) {
     if (!site || !site.photos) return [];
-    return site.photos
-      .map((p, idx) => ({ p, idx }))
-      .sort((a, b) => {
-        const ao = (typeof a.p.captureOrder === 'number') ? a.p.captureOrder : Infinity;
-        const bo = (typeof b.p.captureOrder === 'number') ? b.p.captureOrder : Infinity;
-        if (ao !== bo) return ao - bo;
-        const at = a.p.addedAt || 0, bt = b.p.addedAt || 0;
-        if (at !== bt) return at - bt;
-        return a.idx - b.idx;   // 完全に同じなら配列順を維持
-      })
-      .map(x => x.p);
+    return [...site.photos];
   }
+  // 明示的な「表示順」エイリアス (新コードはこちらを推奨)
+  const getSitePhotosInDisplayOrder = getSitePhotosInCaptureOrder;
 
   // 写真の「位置」ラベルを決める
   // 優先: 除外タグ以外の最初のタグ → 分類(その他以外) → 「施工写真」
@@ -2798,6 +2985,51 @@
   // 「位置|セルロースファイバー施工事例」のテキストを返す
   function buildPhotoShareText(photo) {
     return `${getPhotoPositionLabel(photo)}|${CELLULOSE_SUFFIX}`;
+  }
+
+  // 1 枚あたりの共有文キャプション ("位置 厚み" 形式)
+  //   例: リビング 壁105mm / 屋根 210mm / 床 105mm / 天井 200mm / 下屋根 210mm
+  // 判定ルール:
+  //   ・写真タグから y### → 屋根系 mm 値
+  //   ・写真タグから t### → 天井 mm 値
+  //   ・位置ラベルが 壁 系なら site.thickness を「壁XXXmm」として追加
+  //   ・位置ラベルが 下屋根 なら site.lowerRoofThickness を追加
+  //   ・位置ラベルが 床 なら「105mm」既定
+  //   ・その他は位置ラベルのみ
+  function buildPhotoCaption(photo, site) {
+    const position = getPhotoPositionLabel(photo);
+    const tags = Array.isArray(photo.tags) ? photo.tags : [];
+    const bits = [position];
+    // 厚みタグからの拾い
+    let yMm = null, tMm = null;
+    for (const t of tags) {
+      const my = /^y(\d+)$/i.exec(t);
+      if (my) yMm = my[1];
+      const mt = /^t(\d+)$/i.exec(t);
+      if (mt) tMm = mt[1];
+    }
+    const pos = String(position);
+    if (pos === '下屋根') {
+      const mm = yMm || (site && site.lowerRoofThickness ? String(site.lowerRoofThickness).replace(/mm$/i,'').trim() : '') || '105';
+      bits.push(`${mm}mm`);
+    } else if (pos === '屋根') {
+      const mm = yMm || '105';
+      bits.push(`${mm}mm`);
+    } else if (pos === '天井') {
+      const mm = tMm || '105';
+      bits.push(`${mm}mm`);
+    } else if (pos === '床') {
+      bits.push('105mm');
+    } else if (pos.includes('壁')) {
+      const mm = (site && site.thickness ? String(site.thickness).replace(/mm$/i,'').trim() : '') || '105';
+      bits.push(`壁${mm}mm`);
+    } else if (yMm) {
+      // 位置が明示的でないが y### タグがある → 屋根扱いで追記
+      bits.push(`屋根${yMm}mm`);
+    } else if (tMm) {
+      bits.push(`天井${tMm}mm`);
+    }
+    return bits.join(' ');
   }
 
   // 値に単位を付ける ("105"→"105mm" / "105mm"→"105mm" / 空→"")
@@ -2880,6 +3112,7 @@
     }
     lines.push('使用材料：デコス セルロースファイバー断熱');
     lines.push('工法：デコスドライ工法（乾式）');
+    lines.push('新築戸建て');
 
     // 施工部位 / 厚み
     // 厚みの選択が無い部位は基本 105mm で表示する (床/壁/屋根)
@@ -2958,25 +3191,26 @@
     });
   }
   // 写真群を File 配列にロード (Web Share API 用)
-  async function loadPhotosAsFiles(photos) {
+  // 入力配列の順番を厳密に維持し、連番ファイル名 (01_現場名_部位.jpg) を付与
+  async function loadPhotosAsFiles(photos, siteName) {
     const files = [];
+    let ok = 0;
     for (let i = 0; i < photos.length; i++) {
       const p = photos[i];
       try {
         const blob = await idbGet(p.id);
         if (!blob) continue;
-        const num = String(i + 1).padStart(3, '0');
-        const mime = blob.type || 'image/jpeg';
-        const extMap = { 'image/jpeg':'jpg', 'image/jpg':'jpg', 'image/png':'png', 'image/heic':'heic', 'image/heif':'heif', 'image/webp':'webp', 'image/gif':'gif' };
-        const ext = extMap[mime.toLowerCase()] || 'jpg';
-        files.push(new File([blob], `${num}.${ext}`, { type: mime }));
+        ok++;
+        const label = (typeof getPhotoPositionLabel === 'function') ? getPhotoPositionLabel(p) : '';
+        files.push(buildShareFile(blob, ok, photos.length, siteName || '', label));
       } catch (e) { /* skip */ }
     }
     return files;
   }
   // .eml (MIME multipart) ファイルを生成してダウンロード。
   // 開くと Mail.app / Outlook / Thunderbird などで本文+添付付きで開かれる。
-  async function downloadEmlWithAttachments(text, subject, photos) {
+  // 添付ファイルは photos の順番を厳密に維持し、連番ファイル名で付与
+  async function downloadEmlWithAttachments(text, subject, photos, siteName) {
     const boundary = `==boundary_${Date.now()}_${Math.random().toString(36).slice(2)}`;
     const encSubject = '=?UTF-8?B?' + utf8ToBase64(subject || '現場写真') + '?=';
     const lines = [];
@@ -2994,17 +3228,18 @@
     const bodyB64 = utf8ToBase64(text || '');
     lines.push((bodyB64.match(/.{1,76}/g) || []).join('\r\n'));
     lines.push('');
-    // 添付画像
+    // 添付画像 — photos 配列の順序を厳密維持。連番ファイル名 01_現場名_部位.jpg
+    let ok = 0;
     for (let i = 0; i < photos.length; i++) {
       const p = photos[i];
       try {
         const blob = await idbGet(p.id);
         if (!blob) continue;
-        const num = String(i + 1).padStart(3, '0');
-        const mime = blob.type || 'image/jpeg';
-        const extMap = { 'image/jpeg':'jpg', 'image/jpg':'jpg', 'image/png':'png', 'image/heic':'heic', 'image/heif':'heif', 'image/webp':'webp', 'image/gif':'gif' };
-        const ext = extMap[mime.toLowerCase()] || 'jpg';
-        const filename = `${num}.${ext}`;
+        ok++;
+        const label = (typeof getPhotoPositionLabel === 'function') ? getPhotoPositionLabel(p) : '';
+        const f = buildShareFile(blob, ok, photos.length, siteName || '', label);
+        const filename = f.name;
+        const mime = f.type;
         const b64 = await blobToBase64(blob);
         lines.push(`--${boundary}`);
         lines.push(`Content-Type: ${mime}; name="${filename}"`);
@@ -3037,11 +3272,15 @@
     subject = subject || '現場写真';
     const hasPhotos = Array.isArray(photos) && photos.length > 0;
 
+    // subject から現場名を推定 ("No.X 現場名" → 現場名 部分)
+    const siteNameForFilename = subject.replace(/^No\.\d+\s*/, '').replace(/^共有\s*[—-]\s*/, '').trim();
+
     // 1) Web Share API: モバイル(iOS/Android) でメール送信先を選択可能
+    //    files 配列は photos の順番をそのまま保持 → メールアプリに渡される順番も同じ
     if (hasPhotos) {
       try {
         toast(`${photos.length}枚を準備中…`);
-        const files = await loadPhotosAsFiles(photos);
+        const files = await loadPhotosAsFiles(photos, siteNameForFilename);
         if (files.length && navigator.canShare && navigator.canShare({ files })) {
           try {
             await navigator.share({ title: subject, text: text || '', files });
@@ -3059,7 +3298,7 @@
     if (hasPhotos) {
       try {
         toast(`メール (.eml) を準備中… ${photos.length}枚を添付`);
-        await downloadEmlWithAttachments(text, subject, photos);
+        await downloadEmlWithAttachments(text, subject, photos, siteNameForFilename);
         toast('メールファイル (.eml) をダウンロードしました。開くと写真と本文が読み込まれます');
         return;
       } catch (e) {
@@ -3143,12 +3382,21 @@
       return;
     }
 
-    // 自動生成された共有文 (写真ブロック + 【施工情報】)
+    // 自動生成された共有文
+    // 構成: 題名 (地域|セルロースファイバー断熱施工事例) + 写真ブロック + 【施工情報】
+    // 題名は写真の下 (= 受け取り側のメッセージで画像の下) に来るキャプション役。
+    // 地域が未入力の場合は題名行を出さない。
+    // 写真ブロックは「N枚目：位置 厚み」形式で 1 枚 1 行 (ユーザーが並べた順)。
     const buildAutoText = () => {
-      const photoBlock = photos
-        .map((p, i) => `${i + 1}\n${buildPhotoShareText(p)}`)
-        .join('\n\n');
-      return photoBlock + '\n\n' + buildConstructionInfo(site);
+      const photoLines = photos.map((p, i) => `${i + 1}枚目：${buildPhotoCaption(p, site)}`);
+      const photoBlock = photoLines.join('\n');
+      const region = (site.region || '').trim();
+      const title = region ? `${region}|${CELLULOSE_SUFFIX}` : '';
+      const parts = [];
+      if (title) parts.push(title);
+      if (photoBlock) parts.push(photoBlock);
+      parts.push(buildConstructionInfo(site));
+      return parts.join('\n\n');
     };
 
     // 編集中の共有文: override があればそれを採用、無ければ自動生成
@@ -3209,9 +3457,17 @@
         { label: '📄 PDF', onClick: async () => { persistEdit(); await exportSitePDF(site, currentText, photos); } },
         { label: '📸 写真+テキスト共有', class: 'btn-primary', onClick: async () => {
           persistEdit();
-          const ids = photos.map(p => p.id);
+          // 並び替え後の順番を厳密に維持: photos 配列の順 = ユーザーが並べた順
+          // 各エントリに 部位ラベル + shareOrder(絶対順) を付与
+          // - shareOrder はドラッグ&ドロップ後に syncSortOrders() で更新される値
+          // - map の index を posIndex として sharePhotosInOrder 内で最終ソートに使う
+          const entries = photos.map((p, i) => ({
+            id: p.id,
+            label: getPhotoPositionLabel(p),
+            shareOrder: (typeof p.shareOrder === 'number') ? p.shareOrder : i
+          }));
           closeModal();
-          await sharePhotosInOrder(ids, siteTitle, currentText);
+          await sharePhotosInOrder(entries, siteTitle, currentText, site.name || '');
         }}
       ],
       onShow: () => {
@@ -3262,27 +3518,99 @@
     });
   }
 
+  // --- 共有用ファイル名生成ヘルパー ---------------------------------------
+  // ファイル名に使えない文字を除去・短縮する
+  function sanitizeForFilename(s, maxLen = 24) {
+    let r = String(s == null ? '' : s)
+      .replace(/[\\/:*?"<>|\u0000-\u001f]/g, '')   // 制御文字・記号を除去
+      .replace(/[\s　]+/g, '_')                  // 空白を _ へ
+      .replace(/__+/g, '_')
+      .replace(/^_+|_+$/g, '');
+    if (r.length > maxLen) r = r.slice(0, maxLen);
+    return r;
+  }
+  // MIME → 拡張子
+  function mimeToExt(mime) {
+    const m = String(mime || '').toLowerCase();
+    const extMap = {
+      'image/jpeg':'jpg', 'image/jpg':'jpg', 'image/png':'png',
+      'image/heic':'heic', 'image/heif':'heif',
+      'image/webp':'webp', 'image/gif':'gif'
+    };
+    return extMap[m] || 'jpg';
+  }
+  // 共有用 File を 1 枚作る (連番ファイル名: 01_現場名_リビング.jpg 形式)
+  // n: 連番 (1始まり), total: 合計枚数 (パディング桁決定用)
+  function buildShareFile(blob, n, total, siteName, label) {
+    const padLen = total >= 100 ? 3 : 2;
+    const num = String(n).padStart(padLen, '0');
+    const mime = blob.type || 'image/jpeg';
+    const ext = mimeToExt(mime);
+    const sName = sanitizeForFilename(siteName, 20);
+    const lbl = sanitizeForFilename(label, 20);
+    let stem = num;
+    if (sName) stem += '_' + sName;
+    if (lbl)  stem += '_' + lbl;
+    return new File([blob], `${stem}.${ext}`, { type: mime });
+  }
+
   // 写真を順番通りに共有 (Web Share API Level 2 / iOS 15+ 対応)
-  async function sharePhotosInOrder(photoIds, title, extraText) {
-    if (!photoIds.length) { toast('共有する写真がありません'); return; }
-    toast(`${photoIds.length}枚を準備中…`);
-    const files = [];
-    for (let i = 0; i < photoIds.length; i++) {
+  // 引数 photoEntriesOrIds:
+  //   - string[]           : 写真IDの配列 (旧呼び出し対応)
+  //   - {id, label}[]      : 連番ファイル名に部位ラベルも入れたい場合
+  // siteName: ファイル名に入れる現場名 (省略時は title から推定)
+  //
+  // 順序保証ルール:
+  //   1) 入力配列 (= ユーザーが並べた順) を厳密に維持
+  //   2) files 配列にも同じ順序で push (Web Share APIはこの順で受け取り側に渡す)
+  //   3) ファイル名先頭に 01_, 02_, 03_ … を付与 (受け取り側がファイル名順ソートしても順序維持)
+  //   4) 途中でロード失敗しても、成功したものだけを成功順に再連番 (歯抜けを作らない)
+  async function sharePhotosInOrder(photoEntriesOrIds, title, extraText, siteName) {
+    if (!photoEntriesOrIds || !photoEntriesOrIds.length) { toast('共有する写真がありません'); return; }
+    // 正規化: string[] / object[] のどちらでも対応
+    // 入力配列の順序 = ユーザーが並べた順 = 共有順、として厳守する。
+    // 各エントリに posIndex を付与して以降の全処理で明示順序を保持する。
+    const entries = photoEntriesOrIds.map((e, i) => {
+      if (e && typeof e === 'object') {
+        return {
+          posIndex: i,                     // 呼び出し順の絶対index (共有順そのもの)
+          id: e.id,
+          label: e.label || '',
+          shareOrder: (typeof e.shareOrder === 'number') ? e.shareOrder : i
+        };
+      }
+      return { posIndex: i, id: e, label: '', shareOrder: i };
+    });
+    // 念のため posIndex で明示ソート (呼び出し側が順序を保証していない場合でも
+    // ここで確実に「ユーザーが並べた順」に揃える)
+    entries.sort((a, b) => a.posIndex - b.posIndex);
+
+    toast(`${entries.length}枚を準備中…`);
+    const inferredSite = siteName || (title || '').replace(/^No\.\d+\s*/, '').trim();
+
+    // 全 blob を並列で読み込む (posIndex を保ちながら Promise.all で結果を確実に順番通り復元)
+    // - Promise.all はソース配列の順序を保証する仕様なので、files 配列も posIndex 順になる
+    // - 逐次 await より高速で、順序も守られる
+    const loaded = await Promise.all(entries.map(async (e) => {
       try {
-        const blob = await idbGet(photoIds[i]);
-        if (!blob) continue;
-        const num = String(i + 1).padStart(3, '0');
-        // 元データの MIME から拡張子を決定 (原画質維持: jpegは.jpg, pngは.pngなど)
-        const mime = blob.type || 'image/jpeg';
-        const extMap = { 'image/jpeg':'jpg', 'image/jpg':'jpg', 'image/png':'png', 'image/heic':'heic', 'image/heif':'heif', 'image/webp':'webp', 'image/gif':'gif' };
-        const ext = extMap[mime.toLowerCase()] || 'jpg';
-        // ファイル名先頭に番号を入れることで、受け取り側でも順番が崩れにくい
-        const file = new File([blob], `${num}.${ext}`, { type: mime });
-        files.push(file);
-      } catch (e) { console.error(e); }
-    }
-    if (!files.length) { toast('写真データが見つかりません'); return; }
-    // 1) ファイル共有 (LINE / メッセージ / メール / 保存 等が選べる)
+        const blob = await idbGet(e.id);
+        if (!blob) return null;
+        return { entry: e, blob };
+      } catch (err) {
+        console.error('share file load failed', err);
+        return null;
+      }
+    }));
+    // null (取得失敗) を除外して posIndex 順は維持
+    const success = loaded.filter(Boolean);
+    if (!success.length) { toast('写真データが見つかりません'); return; }
+
+    // ファイル生成: 成功したものだけを 1 から連番付け直し (歯抜けなし、ユーザー順維持)
+    const files = success.map((s, i) =>
+      buildShareFile(s.blob, i + 1, success.length, inferredSite, s.entry.label)
+    );
+
+    // 1) Web Share API レベル2 (files) — files 配列の順番で受け取り側に渡される
     if (navigator.canShare && navigator.canShare({ files })) {
       try {
         await navigator.share({ title: title || '現場写真', text: extraText || '', files });
@@ -3292,7 +3620,7 @@
         console.error('share failed', e);
       }
     }
-    // 2) フォールバック: 連続ダウンロード (PC用)
+    // 2) フォールバック: 連続ダウンロード (PC用) — files の順で保存
     toast('この端末は連続共有に未対応。順番に保存します');
     for (let i = 0; i < files.length; i++) {
       const url = URL.createObjectURL(files[i]);
@@ -3538,6 +3866,23 @@
         // 旧形式 (state内に dataURL) の場合も migration
         await migrateInlineDataURLs();
         migratePhotoSchema();   // AI用・メタデータ欄を補完
+        // JSON 復元時に sortOrder があれば配列を並べ替える (他環境からの移植対応)
+        (state.sites || []).sort((a, b) => {
+          const ao = typeof a.sortOrder === 'number' ? a.sortOrder : Infinity;
+          const bo = typeof b.sortOrder === 'number' ? b.sortOrder : Infinity;
+          if (ao !== bo) return ao - bo;
+          return (a.no || 0) - (b.no || 0);
+        });
+        (state.sites || []).forEach(s => {
+          if (Array.isArray(s.photos) && s.photos.some(p => typeof p.sortOrder === 'number')) {
+            s.photos.sort((a, b) => {
+              const ao = typeof a.sortOrder === 'number' ? a.sortOrder : Infinity;
+              const bo = typeof b.sortOrder === 'number' ? b.sortOrder : Infinity;
+              return ao - bo;
+            });
+          }
+        });
+        syncSortOrders();   // 配列順を canonical な sortOrder として再設定
         pruneTrash();
         saveNow();
         renderAll();
@@ -3695,14 +4040,38 @@
     }
     empty.style.display = 'none';
 
-    // 名前のみ・No順で表示
-    const sorted = [...state.sites].sort((a,b) => a.no - b.no);
-    sorted.forEach(site => wrap.appendChild(renderSiteCard(site)));
+    // 配列順で描画 (= ユーザーがドラッグ&ドロップで並び替えた順)。
+    // 初期状態の配列順は登録順なので、新規アプリ起動時は従来通りNo順に表示される。
+    state.sites.forEach(site => wrap.appendChild(renderSiteCard(site)));
     hydratePhotos(wrap);
+
+    // 並び替え (持ち手 ≡ をドラッグすると順序入れ替え)
+    makeReorderable(wrap, {
+      itemSelector: '.site-card',
+      handleSelector: '.site-drag-handle',
+      getId: el => el.dataset.no,
+      onReorder: (newNos) => {
+        pushHistory();
+        const noToSite = new Map(state.sites.map(s => [String(s.no), s]));
+        const reordered = newNos.map(n => noToSite.get(String(n))).filter(Boolean);
+        // 念のため漏れがあれば末尾に付与 (データ消失防止)
+        state.sites.forEach(s => {
+          if (!reordered.includes(s)) reordered.push(s);
+        });
+        state.sites = reordered;
+        syncSortOrders();
+        saveNow();
+        toast('現場の並び順を保存しました');
+      }
+    });
   }
 
   // 折り畳み状態
   const openSites = new Set();
+  // カテゴリ別表示モード中の現場No (画面ローカル、永続化なし)
+  // デフォルトはフラット表示 (全写真がカテゴリの境界を越えてドラッグ並び替え可能)。
+  // この Set に入っている現場のみカテゴリ別グループ表示になる。
+  const categoryGroupedSites = new Set();
   function renderSiteCard(site) {
     const card = document.createElement('section');
     card.className = 'site-card' + (openSites.has(site.no) ? ' open' : '');
@@ -3711,12 +4080,15 @@
     const head = document.createElement('div');
     head.className = 'site-head';
     head.innerHTML = `
+      <span class="site-drag-handle" title="ドラッグして並び替え">☰</span>
       <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg>
       <span class="site-no">No.${site.no}</span>
       <span class="site-name">${escapeHtml(site.name || '(無題)')}</span>
       <span class="site-meta">${site.photos.length}枚</span>
     `;
-    head.addEventListener('click', () => {
+    // 持ち手以外をクリックすると開閉。持ち手は触らない。
+    head.addEventListener('click', (e) => {
+      if (e.target.closest('.site-drag-handle')) return;   // 持ち手は無視
       if (openSites.has(site.no)) openSites.delete(site.no);
       else openSites.add(site.no);
       renderSitesPanel();
@@ -3825,72 +4197,152 @@
     metaRow3.appendChild(mkMetaInput('工務店', 'builder', '例: ○○工務店'));
     body.appendChild(metaRow3);
 
-    // 「ラン一覧」見出し
+    // ----- 1枚分のサムネ要素を作るヘルパー (カテゴリ表示・全体並び替えの両方で共用) -----
+    const buildThumb = (p) => {
+      const t = document.createElement('div');
+      const shareOn = isShareIncluded(p);
+      t.className = 'thumb' + (shareOn ? '' : ' share-off');
+      t.dataset.pid = p.id;
+      const tagCnt = (p.tags && p.tags.length) ? ` <span style="opacity:.75">+${p.tags.length}</span>` : '';
+      const labelText = p.category
+        ? p.category
+        : ((p.tags && p.tags[0]) ? p.tags[0] : '未分類');
+      const shareLabel = shareOn ? '✓ 共有' : '✕ 除外';
+      const shareTitle = shareOn ? '共有する (タップで除外に切替)' : '共有しない (タップで共有に切替)';
+      t.innerHTML = `
+        <img data-pid="${p.id}" loading="lazy" alt="">
+        <div class="share-toggle${shareOn ? '' : ' off'}" title="${shareTitle}">${shareLabel}</div>
+        <div class="thumb-drag-handle" title="ドラッグして並び替え">☰</div>
+        <div class="cat-tag" title="${escapeAttr((p.tags||[]).join(', '))}">${escapeHtml(labelText)}${tagCnt}</div>
+        <button class="del" title="削除">×</button>
+      `;
+      t.querySelector('img').addEventListener('click', () => openLightbox(p.id));
+      t.querySelector('.share-toggle').addEventListener('click', e => {
+        e.stopPropagation();
+        toggleSitePhotoShareInclude(site.no, p.id);
+      });
+      t.querySelector('.cat-tag').addEventListener('click', e => {
+        e.stopPropagation();
+        openCatPicker(site.no, p.id);
+      });
+      t.querySelector('.del').addEventListener('click', e => {
+        e.stopPropagation();
+        if (confirm('この写真を削除しますか？(3日以内なら復元可)')) {
+          deleteSitePhoto(site.no, p.id);
+        }
+      });
+      return t;
+    };
+
+    // 「ラン一覧」見出し + 表示モード切替ボタン
+    // デフォルトは「全カテゴリ横断で並び替え可能なフラット表示」。
+    // カテゴリ別の見え方が欲しい時は「📂 カテゴリ別表示」をタップで切替。
     const ranHead = document.createElement('div');
     ranHead.className = 'ran-head';
-    ranHead.innerHTML = `<h3>ラン一覧 (全カテゴリ)</h3><span style="font-size:11px;color:#86868b">${site.photos.length}枚</span>`;
+    const isGrouped = categoryGroupedSites.has(site.no);
+    ranHead.innerHTML = `
+      <h3>ラン一覧 ${isGrouped ? '(カテゴリ別)' : '(全カテゴリ・並び替え可)'}</h3>
+      <button type="button" class="ran-sort-toggle${isGrouped ? '' : ' on'}" title="${isGrouped ? 'カテゴリの境界を無視して全写真を並び替えできるモードに切替' : 'カテゴリ別にグループ分けして表示するモードに切替'}">
+        ${isGrouped ? '🔀 全体並び替え表示' : '📂 カテゴリ別表示'}
+      </button>
+      <span style="font-size:11px;color:#86868b">${site.photos.length}枚</span>
+    `;
+    ranHead.querySelector('.ran-sort-toggle').addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (categoryGroupedSites.has(site.no)) categoryGroupedSites.delete(site.no);
+      else categoryGroupedSites.add(site.no);
+      renderSitesPanel();
+    });
     body.appendChild(ranHead);
 
-    // カテゴリ別表示 (現行 CATEGORIES + 旧カテゴリーで残っている写真も表示)
-    // 分類なし(タグだけで保存された写真)は最後に「未分類」セクションとして表示
-    const usedCats = new Set();
-    (site.photos || []).forEach(p => { if (p.category) usedCats.add(p.category); });
-    const renderCats = [...CATEGORIES];
-    usedCats.forEach(c => { if (!renderCats.includes(c)) renderCats.push(c); });
-    // 末尾に未分類セクションを足す (キーは null)
-    renderCats.push(null);
-    renderCats.forEach(cat => {
-      const photos = cat === null
-        ? site.photos.filter(p => !p.category)
-        : site.photos.filter(p => p.category === cat);
-      if (!photos.length) return;
-      const sec = document.createElement('div');
-      sec.className = 'cat-section';
-      const headLabel = cat === null ? '未分類 (タグのみ)' : cat;
-      sec.innerHTML = `
+    if (!isGrouped) {
+      // ===== デフォルト: 全カテゴリ横断のフラット表示 (場所関係なく並び替え可) =====
+      const flatSec = document.createElement('div');
+      flatSec.className = 'cat-section sort-all-section';
+      flatSec.innerHTML = `
         <div class="cat-section-head">
-          ${escapeHtml(headLabel)}
-          <span class="count-pill">${photos.length}枚</span>
+          <span style="color:#0071e3">🔀 全体並び替え (カテゴリ横断)</span>
+          <span class="count-pill">${site.photos.length}枚</span>
+        </div>
+        <div style="font-size:11px;color:#86868b;margin:0 0 8px;padding:0 2px">
+          カテゴリに関係なく全写真をまたいで並び替えできます。☰ をドラッグしてください (例: 脱衣所 ↔ リビング)。並び順は共有・PDF・LINE・メールにそのまま反映されます。
         </div>
         <div class="photos"></div>
       `;
-      const photosDiv = sec.querySelector('.photos');
-      photos.forEach(p => {
-        const t = document.createElement('div');
-        const shareOn = isShareIncluded(p);
-        t.className = 'thumb' + (shareOn ? '' : ' share-off');
-        const tagCnt = (p.tags && p.tags.length) ? ` <span style="opacity:.75">+${p.tags.length}</span>` : '';
-        // ラベル: 分類があればそれ、無ければ最初のタグ、それも無ければ「未分類」
-        const labelText = p.category
-          ? p.category
-          : ((p.tags && p.tags[0]) ? p.tags[0] : '未分類');
-        const shareLabel = shareOn ? '✓ 共有' : '✕ 除外';
-        const shareTitle = shareOn ? '共有する (タップで除外に切替)' : '共有しない (タップで共有に切替)';
-        t.innerHTML = `
-          <img data-pid="${p.id}" loading="lazy" alt="">
-          <div class="share-toggle${shareOn ? '' : ' off'}" title="${shareTitle}">${shareLabel}</div>
-          <div class="cat-tag" title="${escapeAttr((p.tags||[]).join(', '))}">${escapeHtml(labelText)}${tagCnt}</div>
-          <button class="del" title="削除">×</button>
+      const flatPhotosDiv = flatSec.querySelector('.photos');
+      (site.photos || []).forEach(p => flatPhotosDiv.appendChild(buildThumb(p)));
+      // 全写真を 1 つの並び替え対象に
+      makeReorderable(flatPhotosDiv, {
+        itemSelector: '.thumb',
+        handleSelector: '.thumb-drag-handle',
+        getId: el => el.dataset.pid,
+        onReorder: (newPids) => {
+          pushHistory();
+          const idToPhoto = new Map((site.photos || []).map(p => [p.id, p]));
+          // newPids 順で配列を完全に並べ替える (カテゴリ境界を完全無視)
+          const reordered = newPids.map(id => idToPhoto.get(id)).filter(Boolean);
+          // 漏れがあれば末尾に付与 (データ消失防止)
+          (site.photos || []).forEach(p => {
+            if (!reordered.includes(p)) reordered.push(p);
+          });
+          site.photos = reordered;
+          site.updatedAt = Date.now();
+          syncSortOrders();
+          saveNow();
+          toast('全体並び順を保存しました');
+        }
+      });
+      body.appendChild(flatSec);
+    } else {
+      // ===== 通常モード: カテゴリ別表示 (各カテゴリ内で並び替え可能) =====
+      const usedCats = new Set();
+      (site.photos || []).forEach(p => { if (p.category) usedCats.add(p.category); });
+      const renderCats = [...CATEGORIES];
+      usedCats.forEach(c => { if (!renderCats.includes(c)) renderCats.push(c); });
+      // 末尾に未分類セクションを足す (キーは null)
+      renderCats.push(null);
+      renderCats.forEach(cat => {
+        const photos = cat === null
+          ? site.photos.filter(p => !p.category)
+          : site.photos.filter(p => p.category === cat);
+        if (!photos.length) return;
+        const sec = document.createElement('div');
+        sec.className = 'cat-section';
+        const headLabel = cat === null ? '未分類 (タグのみ)' : cat;
+        sec.innerHTML = `
+          <div class="cat-section-head">
+            ${escapeHtml(headLabel)}
+            <span class="count-pill">${photos.length}枚</span>
+          </div>
+          <div class="photos"></div>
         `;
-        t.querySelector('img').addEventListener('click', () => openLightbox(p.id));
-        t.querySelector('.share-toggle').addEventListener('click', e => {
-          e.stopPropagation();
-          toggleSitePhotoShareInclude(site.no, p.id);
-        });
-        t.querySelector('.cat-tag').addEventListener('click', e => {
-          e.stopPropagation();
-          openCatPicker(site.no, p.id);
-        });
-        t.querySelector('.del').addEventListener('click', e => {
-          e.stopPropagation();
-          if (confirm('この写真を削除しますか？(3日以内なら復元可)')) {
-            deleteSitePhoto(site.no, p.id);
+        const photosDiv = sec.querySelector('.photos');
+        photos.forEach(p => photosDiv.appendChild(buildThumb(p)));
+        // この分類の写真を並び替え可能に (分類内のみ)
+        const captureCat = cat;
+        makeReorderable(photosDiv, {
+          itemSelector: '.thumb',
+          handleSelector: '.thumb-drag-handle',
+          getId: el => el.dataset.pid,
+          onReorder: (newPids) => {
+            pushHistory();
+            const idToPhoto = new Map((site.photos || []).map(p => [p.id, p]));
+            const newCatPhotos = newPids.map(id => idToPhoto.get(id)).filter(Boolean);
+            let i = 0;
+            site.photos = (site.photos || []).map(p => {
+              const isInCat = captureCat === null ? !p.category : p.category === captureCat;
+              if (isInCat) return newCatPhotos[i++] || p;
+              return p;
+            });
+            site.updatedAt = Date.now();
+            syncSortOrders();
+            saveNow();
+            toast('写真の並び順を保存しました');
           }
         });
-        photosDiv.appendChild(t);
+        body.appendChild(sec);
       });
-      body.appendChild(sec);
-    });
+    }
 
     // 操作
     const acts = document.createElement('div');
@@ -4225,7 +4677,17 @@
       });
       card.querySelector('[data-act="edit"]').addEventListener('click', () => editSuggestion(sg.id));
       card.querySelector('[data-act="share-photos"]').addEventListener('click', async () => {
-        await sharePhotosInOrder(getOrderedSuggPhotoIds(sg), sg.title, sg.memo || '');
+        // 提案の写真は photoRefs の順序を厳密に維持。各エントリに部位ラベルを付けて連番ファイル名に
+        const entries = (sg.photoRefs || []).map(ref => {
+          const s = state.sites.find(x => x.no === ref.siteNo);
+          const p = s ? (s.photos || []).find(x => x.id === ref.photoId) : null;
+          if (p && !isShareIncluded(p)) return null;   // 共有しない写真は除外
+          return {
+            id: ref.photoId,
+            label: p ? getPhotoPositionLabel(p) : (sg.conditionLabel || '')
+          };
+        }).filter(Boolean);
+        await sharePhotosInOrder(entries, sg.title, sg.memo || '', sg.conditionLabel || sg.category || '');
       });
     });
     hydratePhotos(wrap);
@@ -4418,9 +4880,20 @@
       card.querySelector('[data-act="edit"]').addEventListener('click', () => editCase(c.no));
       card.querySelector('[data-act="del"]').addEventListener('click', () => deleteCase(c.no));
       card.querySelector('[data-act="share"]').addEventListener('click', async () => {
-        const text = `【No.${c.no} ${c.title}】\n${c.memo || ''}\n現場No.${formatNoList(c.siteNos)} / ${c.photos.length}枚`;
-        // 写真を表示順のまま共有
-        await sharePhotosInOrder(getOrderedCasePhotoIds(c), `No.${c.no} ${c.title}`, text);
+        // 事例の写真は c.photos 配列の順序を厳密に維持
+        // (共有しない設定の写真は除外。各エントリに部位ラベルを付与し連番ファイル名に)
+        const entries = (c.photos || [])
+          .filter(p => isShareIncluded(p))
+          .map(p => ({
+            id: p.id,
+            label: c.insulationPart || c.conditionLabel || c.category || ''
+          }));
+        // 共有文に写真番号を順番通りに出力
+        const photoLines = entries.map((e, i) => `${i + 1}枚目：${e.label || '施工写真'}`).join('\n');
+        const text = `【No.${c.no} ${c.title}】\n${c.memo || ''}\n` +
+                     (photoLines ? '\n' + photoLines + '\n' : '') +
+                     `現場No.${formatNoList(c.siteNos)} / ${entries.length}枚`;
+        await sharePhotosInOrder(entries, `No.${c.no} ${c.title}`, text, c.siteName || c.title || '');
       });
     });
   }
@@ -5192,6 +5665,7 @@
       await openIDB();
       await migrateInlineDataURLs();   // 旧形式 dataURL → IDB
       migratePhotoSchema();              // 写真にAI用・メタデータ欄を補完 (既存データ保護)
+      syncSortOrders();                 // sortOrder フィールドを配列順で初期化 (旧データ補完)
       renderAll();                       // 移行後の id を反映して再描画
       await gcOrphanBlobs();            // 参照されてない blob を掃除
     } catch (e) {
