@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#0066CC" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="現場カレンダー" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="./styles.css" />
+  <title>現場最強カレンダー</title>
+</head>
+<body>
+  <div class="app">
+    <!-- AppBar -->
+    <header class="appbar">
+      <button class="hist-btn" id="btn-undo" title="戻る" disabled>↶</button>
+      <button class="hist-btn" id="btn-redo" title="進む" disabled>↷</button>
+      <h1 id="appbar-title">📅 カレンダー</h1>
+      <span class="sync-pill hidden" id="sync-pill" title="クラウド同期状態">☁</span>
+      <span class="stock-pill" id="stock-pill" title="残り材料数">残 200 体</span>
+    </header>
+
+    <!-- データ健康チェック警告バナー -->
+    <div id="data-health-banner" class="data-health-banner hidden"></div>
+
+    <!-- 残材料警告バナー -->
+    <div id="stock-banner" class="stock-banner hidden"></div>
+
+    <!-- ===== カレンダー画面 ===== -->
+    <section class="view" id="view-calendar">
+      <div class="cal-head">
+        <button id="cal-prev" aria-label="前月">‹</button>
+        <h2 id="cal-title">2026年5月</h2>
+        <button id="cal-next" aria-label="翌月">›</button>
+      </div>
+      <div class="cal-grid" id="cal-grid"></div>
+
+      <div class="daypanel" id="day-panel" style="display:none;">
+        <h3 id="day-title">— 月 — 日</h3>
+        <div class="memo-row">
+          <button class="heart-btn" id="day-memo-heart" aria-label="お気に入り" title="保存時にハートを付ける">♡</button>
+          <input type="text" class="input" id="day-memo" placeholder="メモを追加（100×4= で自動計算 / 〈定期総会〉で履歴）" />
+          <button class="btn sm" id="day-memo-save">＋追加</button>
+        </div>
+        <div id="day-memo-hints" class="phrase-hints"></div>
+        <div id="day-memo-list" class="memo-cards"></div>
+
+        <div class="btn-row" style="margin-top:8px;">
+          <button class="btn outline block sm" id="add-delivery">📦 材料搬入を記録</button>
+        </div>
+        <div id="day-deliveries"></div>
+
+        <div class="section-title">この日の作業内容</div>
+        <div id="day-work"></div>
+
+        <div class="section-title">この日の進行中現場</div>
+        <div id="day-sites"></div>
+        <button class="btn outline block sm" id="add-schedule" style="margin-top:6px;">＋ 現場を追加</button>
+      </div>
+    </section>
+
+    <!-- ===== 現場一覧画面 ===== -->
+    <section class="view hidden" id="view-sites">
+      <div class="btn-row">
+        <button class="btn block" id="add-site">＋ 新規現場</button>
+      </div>
+      <div id="web-candidates-section"></div>
+      <div class="section-title">進行中の現場</div>
+      <div id="sites-active"></div>
+      <div class="section-title">完了 / 請求済み</div>
+      <div id="sites-done"></div>
+    </section>
+
+    <!-- ===== 工務店画面 ===== -->
+    <section class="view hidden" id="view-contractors">
+      <div class="btn-row">
+        <button class="btn block" id="add-contractor">＋ 新規工務店</button>
+      </div>
+      <div class="section-title">工務店一覧</div>
+      <div id="contractors-list"></div>
+    </section>
+
+    <!-- ===== 請求管理 ===== -->
+    <section class="view hidden" id="view-invoices">
+      <div class="section-title">未請求</div>
+      <div id="invoices-pending"></div>
+      <div class="section-title">請求完了</div>
+      <div id="invoices-done"></div>
+    </section>
+
+    <!-- ===== 見積もり ===== -->
+    <section class="view hidden" id="view-estimates">
+      <div class="btn-row">
+        <button class="btn block" id="add-estimate">＋ 新規見積もり依頼</button>
+      </div>
+      <div style="position:relative; margin-top:10px;">
+        <span style="position:absolute; left:10px; top:50%; transform:translateY(-50%); pointer-events:none;">🔍</span>
+        <input type="text" class="input" id="estimate-search" placeholder="工務店名で検索" style="padding-left:32px;" />
+      </div>
+      <div class="section-title">見積もり依頼一覧（未定）</div>
+      <div id="estimates-pending"></div>
+      <div class="section-title">見積もり履歴</div>
+      <div id="estimates-history"></div>
+    </section>
+
+    <!-- ===== お気に入り ===== -->
+    <section class="view hidden" id="view-favorites">
+      <div style="position:relative;">
+        <span style="position:absolute; left:10px; top:50%; transform:translateY(-50%); pointer-events:none;">🔍</span>
+        <input type="text" class="input" id="favorite-search" placeholder="メモ内の単語で検索（全データから）" style="padding-left:32px;" />
+      </div>
+      <div id="favorite-results" class="hidden"></div>
+      <div id="favorite-normal">
+        <div class="section-title">ハートしたメモ</div>
+        <div id="fav-notes"></div>
+        <div class="section-title">〈〉キーワード履歴</div>
+        <div class="helper" style="margin-bottom:6px;">メモに〈定期総会〉のように書くと、ここに過去の日付がたまります。</div>
+        <div id="fav-phrases"></div>
+      </div>
+    </section>
+
+    <!-- ===== 設定 ===== -->
+    <section class="view hidden" id="view-settings">
+      <div class="card" id="sync-card">
+        <div class="section-title" style="margin-top:0;">☁ クラウド同期</div>
+        <div id="sync-body">読み込み中…</div>
+      </div>
+
+      <div class="card">
+        <div class="section-title" style="margin-top:0;">材料在庫</div>
+        <label>現在の残り材料数（体）</label>
+        <div class="row">
+          <input type="number" class="input" id="set-stock" min="0" step="1" />
+          <button class="btn sm" id="set-stock-save">更新</button>
+        </div>
+        <div class="helper">100以下で黄色、80以下で赤、20体以内で「発注推奨」警告を表示します。</div>
+
+        <label style="margin-top:14px;">材料追加（入庫）</label>
+        <div class="row">
+          <input type="number" class="input" id="add-stock" min="1" step="1" placeholder="追加数" />
+          <button class="btn sm success" id="add-stock-btn">入庫</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title" style="margin-top:0;">💾 データ保存状態（保護のため）</div>
+        <div id="data-health-panel"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-title" style="margin-top:0;">バックアップ / 復元</div>
+        <div class="btn-row">
+          <button class="btn outline" id="export-json">JSON書き出し</button>
+          <button class="btn outline" id="import-json">JSON復元</button>
+        </div>
+        <input type="file" id="import-file" accept="application/json" style="display:none;" />
+        <div class="helper">10年分の現場データを安全に保管。定期的にバックアップを取ることを推奨します。</div>
+      </div>
+
+      <div class="card">
+        <div class="section-title" style="margin-top:0;">材料搬入履歴</div>
+        <div id="delivery-history"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-title" style="margin-top:0;">材料履歴（在庫増減ログ）</div>
+        <div id="material-log"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-title" style="margin-top:0; color:var(--red);">危険ゾーン</div>
+        <button class="btn danger block" id="wipe-all">全データ削除</button>
+        <div class="helper">この操作は取り消せません。事前にJSONバックアップを取ってください。</div>
+      </div>
+
+      <div class="helper" style="text-align:center; padding:12px;">
+        現場最強カレンダー v1.0.0 ｜ オフライン対応PWA
+      </div>
+    </section>
+
+    <!-- ===== タブバー ===== -->
+    <nav class="tabbar">
+      <button data-view="calendar"    class="active"><span class="icon">📅</span>カレンダー</button>
+      <button data-view="estimates"><span class="icon">📋</span>見積</button>
+      <button data-view="sites"><span class="icon">🏗️</span>現場</button>
+      <button data-view="contractors"><span class="icon">🏢</span>工務店</button>
+      <button data-view="invoices"><span class="icon">💰</span>請求<span class="tab-badge hidden" id="invoice-badge">0</span></button>
+      <button data-view="favorites"><span class="icon">♥</span>お気に入り</button>
+      <button data-view="settings"><span class="icon">⚙️</span>設定</button>
+    </nav>
+  </div>
+
+  <!-- ===== モーダル ===== -->
+  <div class="modal-bg hidden" id="modal-bg">
+    <div class="modal" id="modal">
+      <button class="close" id="modal-close" aria-label="閉じる">✕</button>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- ===== 副モーダル（部位入力用に重ねる） ===== -->
+  <div class="modal-bg hidden" id="modal2-bg" style="z-index: 120;">
+    <div class="modal" id="modal2">
+      <button class="close" id="modal2-close" aria-label="閉じる">✕</button>
+      <div id="modal2-body"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- Firebase SDK (ESM, CDN) — Cloud Sync 機能で使用 -->
+  <script type="module">
+    try {
+      const [appM, authM, firestoreM] = await Promise.all([
+        import('https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js'),
+        import('https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js'),
+        import('https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js')
+      ]);
+      window.FB = {
+        initializeApp: appM.initializeApp,
+        getAuth: authM.getAuth,
+        setPersistence: authM.setPersistence,
+        browserLocalPersistence: authM.browserLocalPersistence,
+        onAuthStateChanged: authM.onAuthStateChanged,
+        signInWithEmailAndPassword: authM.signInWithEmailAndPassword,
+        createUserWithEmailAndPassword: authM.createUserWithEmailAndPassword,
+        signOut: authM.signOut,
+        getFirestore: firestoreM.getFirestore,
+        enableIndexedDbPersistence: firestoreM.enableIndexedDbPersistence,
+        doc: firestoreM.doc,
+        setDoc: firestoreM.setDoc,
+        getDoc: firestoreM.getDoc,
+        onSnapshot: firestoreM.onSnapshot,
+      };
+      window.dispatchEvent(new Event('firebase:ready'));
+    } catch (e) {
+      console.warn('Firebase SDK load failed (offline?)', e);
+    }
+  </script>
+
+  <script src="./db.js"></script>
+  <script src="./sync.js"></script>
+  <script src="./app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./service-worker.js').catch((e) => console.warn('SW登録失敗', e));
+      });
+    }
+  </script>
+</body>
+</html>
